@@ -1,1336 +1,256 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2563eb" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Rotina</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    /* Tipografia principal e fundo neutro para leitura limpa no celular e no computador */
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    /* Risca suavemente o título quando a atividade está concluída */
-    .item-concluido .titulo-rotina {
-      text-decoration: line-through;
-      color: #64748b;
-    }
-
-    /* Caixa de seleção confortável ao toque */
-    .check-rotina {
-      width: 1.05rem;
-      height: 1.05rem;
-      accent-color: #2563eb;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    /* Barra de rolagem discreta em listas internas */
-    .scroll-suave::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .scroll-suave::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
-    }
-    /* Rodapé estático no fim do fluxo normal da página */
-    .rodape-estatico {
-      text-align: center;
-      font-size: 0.75rem;
-      color: #64748b;
-      padding: 0.75rem 1rem 1.25rem;
-    }
-    /* Centralização horizontal apenas no mobile (<= 768px), preservando o desktop */
-    @media (max-width: 768px) {
-      main section:first-of-type > div.flex-wrap {
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-      }
-
-      main section:first-of-type > div.flex-wrap > div:first-child {
-        justify-content: center;
-      }
-
-      main section:first-of-type > div.flex-wrap > div:last-child {
-        justify-content: center;
-      }
-    }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col">
-  <!-- Cabeçalho com o título "Rotina" e os 5 perfis em ordem exata -->
-  <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
-    <div class="max-w-3xl mx-auto px-3.5 py-2 flex flex-col gap-2">
-      <div class="flex items-center gap-2">
-        <div class="w-7 h-7 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-sm shrink-0">
-          R
-        </div>
-        <h1 class="text-base font-bold tracking-tight text-slate-900 leading-none">Rotina</h1>
-      </div>
-
-      <!-- Seletor de perfis: Renan, Talita, Enzo, Ester e Estela -->
-      <div
-        id="seletorPerfis"
-        role="tablist"
-        aria-label="Selecionar perfil"
-        class="grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-xl"
-      >
-        <!-- Preenchido via JavaScript -->
-      </div>
-    </div>
-  </header>
-
-  <!-- Conteúdo principal -->
-  <main class="flex-1 max-w-3xl w-full mx-auto px-3.5 py-3 space-y-2.5">
-    <!-- Bloco superior compacto: navegação de data, progresso, filtro de data e botão HOJE -->
-    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm px-3 py-2 space-y-1.5">
-      <div class="flex items-center justify-between gap-2">
-        <button
-          id="btnDiaAnterior"
-          type="button"
-          aria-label="Dia anterior"
-          class="w-7 h-7 rounded-lg border border-slate-200 hover:bg-slate-50 active:scale-[0.98] text-slate-700 text-xs font-semibold flex items-center justify-center shrink-0 transition"
-        >
-          ←
-        </button>
-
-        <div class="text-center flex-1 min-w-0 leading-tight">
-          <div id="textoDataPrincipal" class="text-xs sm:text-sm font-bold text-slate-900 truncate">24/11/2026</div>
-          <div id="textoDiaSemana" class="text-[11px] font-medium text-slate-500 truncate mt-0.5">Terça-feira</div>
-        </div>
-
-        <button
-          id="btnDiaSeguinte"
-          type="button"
-          aria-label="Próximo dia"
-          class="w-7 h-7 rounded-lg border border-slate-200 hover:bg-slate-50 active:scale-[0.98] text-slate-700 text-xs font-semibold flex items-center justify-center shrink-0 transition"
-        >
-          →
-        </button>
-      </div>
-
-      <!-- Linha compacta de progresso, filtro de data e botão HOJE -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
-        <div class="text-[11px] font-medium text-slate-600 flex items-center gap-1.5 min-w-0">
-          <span>Progresso de <strong id="nomePerfilResumo" class="text-slate-900">Renan</strong></span>
-          <span id="contadorProgresso" class="text-slate-700 font-semibold">0 de 0 feitos (0%)</span>
-        </div>
-
-        <div class="flex items-center gap-1.5 shrink-0">
-          <label class="flex items-center gap-1 text-[11px] font-medium text-slate-600">
-            <span>Data:</span>
-            <input
-              id="inputDataFiltro"
-              type="date"
-              class="rounded-lg border border-slate-300 px-1.5 py-0.5 text-[11px] text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </label>
-
-          <button
-            id="btnHoje"
-            type="button"
-            class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-lg transition"
-          >
-            HOJE
-          </button>
-        </div>
-      </div>
-
-      <!-- Barra fina de progresso -->
-      <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-        <div
-          id="barraProgresso"
-          class="h-full bg-blue-600 rounded-full transition-all duration-300"
-          style="width: 0%"
-        ></div>
-      </div>
-    </section>
-
-    <!-- ABA 1: ATIVIDADES E OCORRÊNCIAS DO DIA -->
-    <section id="painelAtividades" class="space-y-2.5">
-      <!-- Barra de abas com Atividades e Histórico compacto à direita -->
-      <div class="flex items-center gap-2">
-        <button
-          id="abaAtividades"
-          type="button"
-          class="flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold bg-blue-600 text-white shadow-sm transition text-left sm:text-center"
-        >
-          Atividades
-        </button>
-        <button
-          id="abaHistorico"
-          type="button"
-          class="py-1.5 px-3 rounded-xl text-[11px] font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition shrink-0"
-        >
-          Histórico
-        </button>
-      </div>
-
-      <!-- Cabeçalho da seção e botão/formulário para nova ocorrência -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm px-3 py-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <h2 class="text-xs sm:text-sm font-semibold text-slate-800 truncate">Atividades e ocorrências</h2>
-            <p class="text-[11px] text-slate-500 truncate">Clique no horário para editar ou adicione uma nova ocorrência.</p>
-          </div>
-          <button
-            id="btnToggleNovaOcorrencia"
-            type="button"
-            class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl shadow-sm shrink-0 transition"
-          >
-            <span>+ Nova ocorrência</span>
-          </button>
-        </div>
-
-        <!-- Formulário de nova ocorrência com seletor estilo relógio (00 a 23h, min de 5 em 5 e digitação livre) -->
-        <form id="formNovaOcorrencia" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <div class="sm:col-span-6">
-              <label for="inputTituloOcorrencia" class="block text-xs font-medium text-slate-700 mb-1">
-                Ocorrência / atividade *
-              </label>
-              <input
-                id="inputTituloOcorrencia"
-                type="text"
-                required
-                placeholder="Ex.: Oração, Consulta, Estudo..."
-                class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            <div class="sm:col-span-6">
-              <div class="flex items-center justify-between mb-1">
-                <span class="block text-xs font-medium text-slate-700">Horário (relógio ou digitação livre)</span>
-                <button
-                  id="btnLimparRelogio"
-                  type="button"
-                  class="text-[11px] text-slate-500 hover:text-slate-700"
-                >
-                  Sem horário
-                </button>
-              </div>
-
-              <div class="flex items-center gap-1.5">
-                <!-- Seletor de horas de 00 (meia-noite) até 23 -->
-                <select
-                  id="selectHoraRelogio"
-                  aria-label="Hora"
-                  class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                ></select>
-                <span class="text-sm font-semibold text-slate-500">:</span>
-                <!-- Seletor de minutos de 5 em 5 (00 a 55) -->
-                <select
-                  id="selectMinutoRelogio"
-                  aria-label="Minutos de 5 em 5"
-                  class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                ></select>
-                <!-- Digitação livre para minutos quebrados (ex.: 08:13) -->
-                <input
-                  id="inputHorarioLivre"
-                  type="text"
-                  inputmode="numeric"
-                  list="opcoesHorarioRelogio"
-                  aria-label="Horário livre"
-                  placeholder="Ex.: 08:13"
-                  class="flex-1 min-w-0 rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-            </div>
-          </div>
-          <datalist id="opcoesHorarioRelogio"></datalist>
-          <div class="flex items-center justify-end gap-2">
-            <button
-              id="btnCancelarOcorrencia"
-              type="button"
-              class="px-3 py-1 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              class="px-3.5 py-1 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition"
-            >
-              Adicionar
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Lista compacta de ocorrências e atividades -->
-      <div id="listaItensDia" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm divide-y divide-slate-100">
-        <!-- Preenchido via JavaScript -->
-      </div>
-
-      <!-- Observações livres do dia -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-3 space-y-1.5">
-        <div class="flex items-center justify-between">
-          <label for="textareaObservacao" class="text-xs sm:text-sm font-semibold text-slate-800">
-            Observações do dia
-          </label>
-          <span id="statusObservacao" class="text-[11px] text-emerald-600 font-medium opacity-0 transition-opacity">
-            Salvo
-          </span>
-        </div>
-        <textarea
-          id="textareaObservacao"
-          rows="2"
-          placeholder="Escreva observações livres sobre o dia..."
-          class="w-full rounded-xl border border-slate-300 p-2.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
-        ></textarea>
-      </div>
-    </section>
-
-    <!-- ABA 2: HISTÓRICO (ITENS CONCLUÍDOS DO DIA E REGISTROS POR DATA/PERFIL) -->
-    <section id="painelHistorico" class="hidden space-y-3">
-      <!-- Barra de abas com Atividades e Histórico compacto à direita -->
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          onclick="document.getElementById('abaAtividades').click()"
-          class="flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition text-left sm:text-center"
-        >
-          Atividades
-        </button>
-        <button
-          type="button"
-          class="py-1.5 px-3 rounded-xl text-[11px] font-semibold bg-blue-600 text-white shadow-sm transition shrink-0"
-        >
-          Histórico
-        </button>
-      </div>
-
-      <!-- Concluídos na data selecionada -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-slate-900">
-            Concluídos em <span id="dataResumoFeitos">24/11/2026</span>
-          </h2>
-          <span id="badgeQtdFeitos" class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full">
-            0 feitos
-          </span>
-        </div>
-        <ul id="listaFeitosDia" class="space-y-1.5 text-sm text-slate-700">
-          <!-- Preenchido via JavaScript -->
-        </ul>
-        <div id="caixaObservacaoResumo" class="hidden pt-2.5 border-t border-slate-100">
-          <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1">Observação do dia</p>
-          <p id="textoObservacaoResumo" class="text-xs sm:text-sm text-slate-700 whitespace-pre-line bg-slate-50 p-2.5 rounded-xl"></p>
-        </div>
-      </div>
-
-      <!-- Histórico de dias registrados para o perfil ativo -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-3.5 space-y-2.5">
-        <div>
-          <h2 class="text-sm font-bold text-slate-900">
-            Histórico de <span id="nomeHistoricoPerfil">Renan</span>
-          </h2>
-          <p class="text-xs text-slate-500">Toque em qualquer data salva para abrir.</p>
-        </div>
-        <div id="listaHistoricoDias" class="space-y-1.5 max-h-80 overflow-y-auto scroll-suave pr-1">
-          <!-- Preenchido via JavaScript -->
-        </div>
-      </div>
-    </section>
-  </main>
-<footer class="rodape-estatico">Desenvolvido por Renan</footer>
-  <script>
-    // =========================================================================
-    // CONFIGURAÇÃO INICIAL, PERFIS E ROTINAS BASE
-    // =========================================================================
-    const STORAGE_KEY = 'rotina_app_v1_dados';
-    const DATA_INICIAL_ISO = '2026-11-24'; // 24/11/2026 — Terça-feira
-    const PERFIS = ['Renan', 'Talita', 'Enzo', 'Ester', 'Estela'];
-
-    const DIAS_SEMANA_PT = [
-      'Domingo',
-      'Segunda-feira',
-      'Terça-feira',
-      'Quarta-feira',
-      'Quinta-feira',
-      'Sexta-feira',
-      'Sábado'
-    ];
-
-    /**
-     * Formata e normaliza horários quando possível (ex.: "8:5" -> "08:05", "19h30" -> "19:30"),
-     * mantendo digitação livre válida para horários quebrados (ex.: "08:13").
-     */
-    function normalizarHorarioTexto(valorBruto) {
-      if (typeof valorBruto !== 'string') return '';
-      const limpo = valorBruto.trim();
-      if (!limpo) return '';
-
-      const match = limpo.match(/^(\d{1,2})(?:\s*[:hH]\s*(\d{1,2}))?$/);
-      if (!match) return limpo;
-
-      const horas = Number(match[1]);
-      const minutos = match[2] !== undefined ? Number(match[2]) : 0;
-      if (horas < 0 || horas > 23 || minutos < 0 || minutos > 59) {
-        return limpo;
-      }
-
-      return `${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}`;
-    }
-
-    /**
-     * Popula o datalist com opções de horas de 00 (meia-noite) a 23 e minutos de 5 em 5 (00 a 55),
-     * permitindo também digitar qualquer horário quebrado manualmente.
-     */
-    function preencherOpcoesRelogio() {
-      const datalist = document.getElementById('opcoesHorarioRelogio');
-      if (!datalist || datalist.childElementCount > 0) return;
-
-      const minutosPasso5 = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
-      const fragment = document.createDocumentFragment();
-
-      for (let h = 0; h <= 23; h += 1) {
-        const hh = String(h).padStart(2, '0');
-        minutosPasso5.forEach((mm) => {
-          const opt = document.createElement('option');
-          opt.value = `${hh}:${mm}`;
-          opt.label = h === 0 && mm === '00' ? '00:00 (Meia-noite)' : `${hh}:${mm}`;
-          fragment.appendChild(opt);
-        });
-      }
-
-      datalist.appendChild(fragment);
-    }
-
-    /**
-     * Normaliza o nome do perfil e corrige grafias antigas ("Stella" -> "Estela").
-     */
-    function normalizarNomePerfil(nome) {
-      if (typeof nome !== 'string') return null;
-      const limpo = nome.trim();
-      if (!limpo) return null;
-      if (limpo.toLowerCase() === 'stella') return 'Estela';
-      const encontrado = PERFIS.find((p) => p.toLowerCase() === limpo.toLowerCase());
-      return encontrado || null;
-    }
-
-    /**
-     * Normaliza a estrutura de registros carregados do localStorage.
-     */
-    function normalizarRegistros(registrosBrutos) {
-      const normalizado = {};
-      if (!registrosBrutos || typeof registrosBrutos !== 'object') {
-        return normalizado;
-      }
-
-      Object.keys(registrosBrutos).forEach((chavePerfil) => {
-        const perfilValido = normalizarNomePerfil(chavePerfil);
-        if (!perfilValido) return;
-
-        const diasObj = registrosBrutos[chavePerfil];
-        if (!diasObj || typeof diasObj !== 'object') return;
-
-        if (!normalizado[perfilValido]) {
-          normalizado[perfilValido] = {};
-        }
-
-        Object.keys(diasObj).forEach((dataISO) => {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(dataISO)) return;
-          const diaDados = diasObj[dataISO];
-          if (!diaDados || typeof diaDados !== 'object') return;
-
-          const itensBrutos = Array.isArray(diaDados.itens) ? diaDados.itens : [];
-          const itensLimpos = itensBrutos
-            .filter((item) => item && typeof item === 'object' && typeof item.titulo === 'string')
-            .map((item, idx) => ({
-              id: typeof item.id === 'string' && item.id ? item.id : `${dataISO}-rest-${idx}`,
-              titulo: item.titulo.trim(),
-              horario: normalizarHorarioTexto(item.horario || ''),
-              observacao: typeof item.observacao === 'string' ? item.observacao : '',
-              feito: Boolean(item.feito)
-            }))
-            .filter((item) => item.titulo.length > 0);
-
-          const obsLimpa = typeof diaDados.observacao === 'string' ? diaDados.observacao : '';
-
-          if (!normalizado[perfilValido][dataISO]) {
-            normalizado[perfilValido][dataISO] = {
-              itens: ordenarItensPorHorario(itensLimpos),
-              observacao: obsLimpa
-            };
-          } else {
-            const atual = normalizado[perfilValido][dataISO];
-            if ((!atual.itens || atual.itens.length === 0) && itensLimpos.length > 0) {
-              atual.itens = ordenarItensPorHorario(itensLimpos);
-            }
-            if (!atual.observacao && obsLimpa) {
-              atual.observacao = obsLimpa;
-            }
-          }
-        });
-      });
-
-      return normalizado;
-    }
-
-    /**
-     * Converte horário para minutos desde 00:00 (0 a 1439) para ordenação cronológica.
-     * Retorna null caso não haja horário válido.
-     */
-    function extrairMinutosHorario(horario) {
-      if (!horario || typeof horario !== 'string') return null;
-      const texto = horario.trim();
-      if (!texto) return null;
-
-      const match = texto.match(/^(\d{1,2})(?:\s*[:hH]\s*(\d{1,2}))?$/);
-      if (!match) return null;
-
-      const horas = Number(match[1]);
-      const minutos = match[2] !== undefined ? Number(match[2]) : 0;
-
-      if (
-        Number.isNaN(horas) ||
-        Number.isNaN(minutos) ||
-        horas < 0 ||
-        horas > 23 ||
-        minutos < 0 ||
-        minutos > 59
-      ) {
-        return null;
-      }
-
-      return horas * 60 + minutos;
-    }
-
-    /**
-     * Ordena itens de forma estável pela hora/minuto:
-     * horários válidos ficam em ordem crescente; itens com o mesmo horário ou sem horário
-     * preservam sua ordem relativa original.
-     */
-    function ordenarItensPorHorario(itens) {
-      if (!Array.isArray(itens)) return [];
-      return itens
-        .map((item, indiceOriginal) => ({
-          item,
-          indiceOriginal,
-          minutos: extrairMinutosHorario(item.horario)
-        }))
-        .sort((a, b) => {
-          const aTemHora = a.minutos !== null;
-          const bTemHora = b.minutos !== null;
-
-          if (aTemHora && bTemHora) {
-            if (a.minutos !== b.minutos) return a.minutos - b.minutos;
-            return a.indiceOriginal - b.indiceOriginal;
-          }
-          if (aTemHora && !bTemHora) return -1;
-          if (!aTemHora && bTemHora) return 1;
-          return a.indiceOriginal - b.indiceOriginal;
-        })
-        .map((entry) => entry.item);
-    }
-
-    /**
-     * Gera a rotina base para cada perfil e dia da semana (0 = Dom ... 6 = Sáb).
-     */
-    function obterRotinaBase(perfil, diaSemana) {
-      const ehDomingo = diaSemana === 0;
-      const ehSabado = diaSemana === 6;
-
-      if (perfil === 'Renan') {
-        if (ehDomingo) {
-          return ordenarItensPorHorario([
-            { id: 'r-dom-1', titulo: 'Oração', horario: '07:30', feito: false },
-            { id: 'r-dom-2', titulo: 'Café da manhã / Corrida', horario: '07:30', feito: false },
-            { id: 'r-dom-3', titulo: 'Reunião de jovens', horario: '10:00', feito: false },
-            { id: 'r-dom-4', titulo: 'Almoço', horario: '12:00', feito: false },
-            { id: 'r-dom-5', titulo: 'Violino / Música', horario: '13:00', feito: false },
-            { id: 'r-dom-6', titulo: 'Bíblia / Livros', horario: '14:00', feito: false },
-            { id: 'r-dom-7', titulo: 'Culto / Compromisso', horario: '18:30', feito: false },
-            { id: 'r-dom-8', titulo: 'Oração e meditação', horario: '21:30', feito: false },
-            { id: 'r-dom-9', titulo: 'Dormir', horario: '22:30', feito: false }
-          ]);
-        }
-
-        if (ehSabado) {
-          return ordenarItensPorHorario([
-            { id: 'r-sab-1', titulo: 'Oração', horario: '08:00', feito: false },
-            { id: 'r-sab-2', titulo: 'Café da manhã', horario: '08:30', feito: false },
-            { id: 'r-sab-3', titulo: 'Caminhada / Corrida', horario: '09:30', feito: false },
-            { id: 'r-sab-4', titulo: 'Almoço', horario: '12:00', feito: false },
-            { id: 'r-sab-5', titulo: 'Violino / Estudo de música', horario: '14:00', feito: false },
-            { id: 'r-sab-6', titulo: 'Bíblia / Livros', horario: '15:30', feito: false },
-            { id: 'r-sab-7', titulo: 'Jantar', horario: '18:30', feito: false },
-            { id: 'r-sab-8', titulo: 'Oração e meditação', horario: '21:30', feito: false },
-            { id: 'r-sab-9', titulo: 'Dormir', horario: '22:30', feito: false }
-          ]);
-        }
-
-        return ordenarItensPorHorario([
-          { id: 'r-ut-1', titulo: 'Oração', horario: '08:00', feito: false },
-          { id: 'r-ut-2', titulo: 'Café da manhã', horario: '08:30', feito: false },
-          { id: 'r-ut-3', titulo: 'Trabalho', horario: '09:00', feito: false },
-          { id: 'r-ut-4', titulo: 'Almoço', horario: '11:00', feito: false },
-          { id: 'r-ut-5', titulo: 'Violino / Meditação', horario: '12:00', feito: false },
-          { id: 'r-ut-6', titulo: 'Trabalho', horario: '13:00', feito: false },
-          { id: 'r-ut-7', titulo: 'Café da tarde', horario: '14:00', feito: false },
-          { id: 'r-ut-8', titulo: 'Leitura da Bíblia e livros', horario: '15:00', feito: false },
-          { id: 'r-ut-9', titulo: 'Corrida', horario: '16:00', feito: false },
-          { id: 'r-ut-10', titulo: 'Jantar', horario: '18:00', feito: false },
-          { id: 'r-ut-11', titulo: 'Culto', horario: '19:00', feito: false },
-          { id: 'r-ut-12', titulo: 'Oração e meditação', horario: '21:30', feito: false },
-          { id: 'r-ut-13', titulo: 'Dormir', horario: '22:30', feito: false }
-        ]);
-      }
-
-      if (perfil === 'Talita') {
-        if (ehDomingo) {
-          return ordenarItensPorHorario([
-            { id: 't-dom-1', titulo: 'Oração e devocional', horario: '08:00', feito: false },
-            { id: 't-dom-2', titulo: 'Café da manhã', horario: '08:30', feito: false },
-            { id: 't-dom-3', titulo: 'Reunião / Culto', horario: '10:00', feito: false },
-            { id: 't-dom-4', titulo: 'Almoço em família', horario: '12:30', feito: false },
-            { id: 't-dom-5', titulo: 'Leitura / Descanso', horario: '15:00', feito: false },
-            { id: 't-dom-6', titulo: 'Jantar', horario: '19:00', feito: false },
-            { id: 't-dom-7', titulo: 'Dormir', horario: '22:30', feito: false }
-          ]);
-        }
-        return ordenarItensPorHorario([
-          { id: 't-ut-1', titulo: 'Oração', horario: '07:30', feito: false },
-          { id: 't-ut-2', titulo: 'Café da manhã', horario: '08:00', feito: false },
-          { id: 't-ut-3', titulo: 'Trabalho / Afazeres', horario: '09:00', feito: false },
-          { id: 't-ut-4', titulo: 'Almoço', horario: '12:00', feito: false },
-          { id: 't-ut-5', titulo: 'Organização / Projetos', horario: '14:00', feito: false },
-          { id: 't-ut-6', titulo: 'Caminhada / Cuidados pessoais', horario: '17:00', feito: false },
-          { id: 't-ut-7', titulo: 'Jantar / Culto', horario: '19:00', feito: false },
-          { id: 't-ut-8', titulo: 'Oração e dormir', horario: '22:30', feito: false }
-        ]);
-      }
-
-      if (perfil === 'Enzo') {
-        if (ehDomingo || ehSabado) {
-          return ordenarItensPorHorario([
-            { id: 'ez-fds-1', titulo: 'Café da manhã', horario: '08:30', feito: false },
-            { id: 'ez-fds-2', titulo: 'Brincar / Atividade ao ar livre', horario: '10:00', feito: false },
-            { id: 'ez-fds-3', titulo: 'Almoço', horario: '12:00', feito: false },
-            { id: 'ez-fds-4', titulo: 'Leitura / Desenho / Música', horario: '15:00', feito: false },
-            { id: 'ez-fds-5', titulo: 'Jantar', horario: '18:30', feito: false },
-            { id: 'ez-fds-6', titulo: 'Hora de dormir', horario: '21:00', feito: false }
-          ]);
-        }
-        return ordenarItensPorHorario([
-          { id: 'ez-ut-1', titulo: 'Café da manhã', horario: '07:30', feito: false },
-          { id: 'ez-ut-2', titulo: 'Escola / Atividades', horario: '08:30', feito: false },
-          { id: 'ez-ut-3', titulo: 'Almoço', horario: '12:00', feito: false },
-          { id: 'ez-ut-4', titulo: 'Lição de casa / Leitura', horario: '14:30', feito: false },
-          { id: 'ez-ut-5', titulo: 'Tempo livre / Esporte', horario: '16:30', feito: false },
-          { id: 'ez-ut-6', titulo: 'Jantar', horario: '18:30', feito: false },
-          { id: 'ez-ut-7', titulo: 'Hora de dormir', horario: '21:00', feito: false }
-        ]);
-      }
-
-      if (perfil === 'Ester') {
-        if (ehDomingo || ehSabado) {
-          return ordenarItensPorHorario([
-            { id: 'es-fds-1', titulo: 'Café da manhã', horario: '08:30', feito: false },
-            { id: 'es-fds-2', titulo: 'Passeio / Família', horario: '10:00', feito: false },
-            { id: 'es-fds-3', titulo: 'Almoço', horario: '12:00', feito: false },
-            { id: 'es-fds-4', titulo: 'Leitura / Música / Criatividade', horario: '15:00', feito: false },
-            { id: 'es-fds-5', titulo: 'Jantar', horario: '18:30', feito: false },
-            { id: 'es-fds-6', titulo: 'Hora de dormir', horario: '21:15', feito: false }
-          ]);
-        }
-        return ordenarItensPorHorario([
-          { id: 'es-ut-1', titulo: 'Café da manhã', horario: '07:30', feito: false },
-          { id: 'es-ut-2', titulo: 'Escola / Atividades', horario: '08:30', feito: false },
-          { id: 'es-ut-3', titulo: 'Almoço', horario: '12:00', feito: false },
-          { id: 'es-ut-4', titulo: 'Estudos / Leitura', horario: '14:30', feito: false },
-          { id: 'es-ut-5', titulo: 'Música / Atividade física', horario: '16:30', feito: false },
-          { id: 'es-ut-6', titulo: 'Jantar', horario: '18:30', feito: false },
-          { id: 'es-ut-7', titulo: 'Hora de dormir', horario: '21:15', feito: false }
-        ]);
-      }
-
-      // Estela
-      if (ehDomingo || ehSabado) {
-        return ordenarItensPorHorario([
-          { id: 'st-fds-1', titulo: 'Café da manhã', horario: '08:30', feito: false },
-          { id: 'st-fds-2', titulo: 'Brincadeiras / Família', horario: '10:00', feito: false },
-          { id: 'st-fds-3', titulo: 'Almoço', horario: '12:00', feito: false },
-          { id: 'st-fds-4', titulo: 'Descanso / Histórias', horario: '14:30', feito: false },
-          { id: 'st-fds-5', titulo: 'Jantar', horario: '18:30', feito: false },
-          { id: 'st-fds-6', titulo: 'Hora de dormir', horario: '20:30', feito: false }
-        ]);
-      }
-      return ordenarItensPorHorario([
-        { id: 'st-ut-1', titulo: 'Café da manhã', horario: '07:45', feito: false },
-        { id: 'st-ut-2', titulo: 'Escola / Atividades', horario: '08:30', feito: false },
-        { id: 'st-ut-3', titulo: 'Almoço', horario: '12:00', feito: false },
-        { id: 'st-ut-4', titulo: 'Descanso / Histórias', horario: '14:00', feito: false },
-        { id: 'st-ut-5', titulo: 'Brincar / Atividades leves', horario: '16:00', feito: false },
-        { id: 'st-ut-6', titulo: 'Jantar', horario: '18:30', feito: false },
-        { id: 'st-ut-7', titulo: 'Hora de dormir', horario: '20:30', feito: false }
-      ]);
-    }
-
-    // =========================================================================
-    // ESTADO E PERSISTÊNCIA EM LOCALSTORAGE
-    // =========================================================================
-    let estado = {
-      perfilAtual: 'Renan',
-      dataAtualISO: DATA_INICIAL_ISO,
-      abaAtiva: 'atividades',
-      registros: {}
-    };
-
-    let itemEditandoHorarioId = null;
-
-    function carregarEstado() {
-      try {
-        const bruto = localStorage.getItem(STORAGE_KEY);
-        if (!bruto) return;
-        const parsed = JSON.parse(bruto);
-        if (parsed && typeof parsed === 'object') {
-          const perfilNormalizado = normalizarNomePerfil(parsed.perfilAtual);
-          if (perfilNormalizado) {
-            estado.perfilAtual = perfilNormalizado;
-          }
-          if (typeof parsed.dataAtualISO === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.dataAtualISO)) {
-            estado.dataAtualISO = parsed.dataAtualISO;
-          }
-          estado.registros = normalizarRegistros(parsed.registros);
-          salvarEstado();
-        }
-      } catch (erro) {
-        console.error('Erro ao carregar dados do localStorage:', erro);
-      }
-    }
-
-    function salvarEstado() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
-      } catch (erro) {
-        console.error('Erro ao salvar dados no localStorage:', erro);
-      }
-    }
-
-    function obterRegistroDia(perfil, dataISO) {
-      if (!estado.registros[perfil]) {
-        estado.registros[perfil] = {};
-      }
-      if (!estado.registros[perfil][dataISO]) {
-        const dataObj = parseDataISO(dataISO);
-        const base = obterRotinaBase(perfil, dataObj.getDay()).map((item, idx) => ({
-          ...item,
-          id: `${dataISO}-${idx}-${Math.random().toString(36).slice(2, 6)}`
-        }));
-        estado.registros[perfil][dataISO] = {
-          itens: base,
-          observacao: ''
-        };
-        salvarEstado();
-      } else {
-        estado.registros[perfil][dataISO].itens = ordenarItensPorHorario(
-          estado.registros[perfil][dataISO].itens || []
-        );
-      }
-      return estado.registros[perfil][dataISO];
-    }
-
-    // =========================================================================
-    // FUNÇÕES DE DATA
-    // =========================================================================
-    function parseDataISO(dataISO) {
-      const [ano, mes, dia] = dataISO.split('-').map(Number);
-      return new Date(ano, mes - 1, dia, 12, 0, 0);
-    }
-
-    function formatarDataISO(dateObj) {
-      const ano = dateObj.getFullYear();
-      const mes = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const dia = String(dateObj.getDate()).padStart(2, '0');
-      return `${ano}-${mes}-${dia}`;
-    }
-
-    function formatarDataCurtaBR(dataISO) {
-      const d = parseDataISO(dataISO);
-      const dia = String(d.getDate()).padStart(2, '0');
-      const mes = String(d.getMonth() + 1).padStart(2, '0');
-      const ano = d.getFullYear();
-      return `${dia}/${mes}/${ano}`;
-    }
-
-    function obterNomeDiaSemana(dataISO) {
-      const d = parseDataISO(dataISO);
-      return DIAS_SEMANA_PT[d.getDay()];
-    }
-
-    function mudarDia(deltaDias) {
-      itemEditandoHorarioId = null;
-      const atual = parseDataISO(estado.dataAtualISO);
-      atual.setDate(atual.getDate() + deltaDias);
-      estado.dataAtualISO = formatarDataISO(atual);
-      salvarEstado();
-      renderizarTudo();
-    }
-
-    // =========================================================================
-    // SELETOR ESTILO RELÓGIO (00 MEIA-NOITE A 23H, MINUTOS DE 5 EM 5 + LIVRE)
-    // =========================================================================
-    function preencherSeletoresRelogio() {
-      const selectHora = document.getElementById('selectHoraRelogio');
-      const selectMinuto = document.getElementById('selectMinutoRelogio');
-
-      selectHora.innerHTML = '';
-      for (let h = 0; h <= 23; h++) {
-        const hh = String(h).padStart(2, '0');
-        const opt = document.createElement('option');
-        opt.value = hh;
-        opt.textContent = h === 0 ? '00 (00h)' : hh;
-        selectHora.appendChild(opt);
-      }
-
-      selectMinuto.innerHTML = '';
-      for (let m = 0; m <= 55; m += 5) {
-        const mm = String(m).padStart(2, '0');
-        const opt = document.createElement('option');
-        opt.value = mm;
-        opt.textContent = mm;
-        selectMinuto.appendChild(opt);
-      }
-
-      selectHora.value = '08';
-      selectMinuto.value = '00';
-    }
-
-    function sincronizarCampoLivreComRelogio() {
-      const h = document.getElementById('selectHoraRelogio').value;
-      const m = document.getElementById('selectMinutoRelogio').value;
-      document.getElementById('inputHorarioLivre').value = `${h}:${m}`;
-    }
-
-    // =========================================================================
-    // RENDERIZAÇÃO
-    // =========================================================================
-    function renderizarPerfis() {
-      const container = document.getElementById('seletorPerfis');
-      container.innerHTML = '';
-
-      PERFIS.forEach((nome) => {
-        const ativo = nome === estado.perfilAtual;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.setAttribute('role', 'tab');
-        btn.setAttribute('aria-selected', String(ativo));
-        btn.textContent = nome;
-        btn.className = ativo
-          ? 'py-1 px-2 rounded-lg text-xs font-semibold bg-white text-blue-600 shadow-sm transition truncate'
-          : 'py-1 px-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition truncate';
-
-        btn.addEventListener('click', () => {
-          itemEditandoHorarioId = null;
-          estado.perfilAtual = nome;
-          salvarEstado();
-          renderizarTudo();
-        });
-
-        container.appendChild(btn);
-      });
-    }
-
-    function renderizarCabecalhoDia(registro) {
-      const d = parseDataISO(estado.dataAtualISO);
-      const ehDomingo = d.getDay() === 0;
-      const nomeDia = DIAS_SEMANA_PT[d.getDay()];
-
-      document.getElementById('textoDataPrincipal').textContent = formatarDataCurtaBR(estado.dataAtualISO);
-
-      const elDiaSemana = document.getElementById('textoDiaSemana');
-      elDiaSemana.textContent = nomeDia;
-      elDiaSemana.className = ehDomingo
-        ? 'text-[11px] font-semibold text-blue-500 truncate mt-0.5'
-        : 'text-[11px] font-medium text-slate-500 truncate mt-0.5';
-
-      document.getElementById('inputDataFiltro').value = estado.dataAtualISO;
-      document.getElementById('nomePerfilResumo').textContent = estado.perfilAtual;
-
-      const total = registro.itens.length;
-      const feitos = registro.itens.filter((i) => i.feito).length;
-      const pct = total > 0 ? Math.round((feitos / total) * 100) : 0;
-
-      document.getElementById('contadorProgresso').textContent = `${feitos} de ${total} feitos (${pct}%)`;
-      document.getElementById('barraProgresso').style.width = `${pct}%`;
-    }
-
-    /**
-     * Renderiza cada atividade ou ocorrência com espaçamento vertical compacto,
-     * separação visual clara antes do horário e edição inline ao clicar no título ou no horário.
-     */
-    function renderizarListaItens(registro) {
-      const lista = document.getElementById('listaItensDia');
-      lista.innerHTML = '';
-
-      if (registro.itens.length === 0) {
-        lista.innerHTML = `
-          <div class="px-3.5 py-5 text-center text-xs sm:text-sm text-slate-500">
-            Nenhuma atividade cadastrada neste dia. Clique em <strong>+ Nova ocorrência</strong> para adicionar.
-          </div>
-        `;
-        return;
-      }
-
-      registro.itens.forEach((item) => {
-        if (typeof item.observacao !== 'string') {
-          item.observacao = '';
-        }
-
-        const linha = document.createElement('div');
-        linha.className = `flex items-center justify-between gap-2 px-3 py-1.5 transition hover:bg-slate-50/80 ${
-          item.feito ? 'item-concluido bg-slate-50/40' : ''
-        }`;
-
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.checked = Boolean(item.feito);
-        checkbox.className = 'check-rotina';
-        checkbox.addEventListener('change', () => {
-          item.feito = checkbox.checked;
-          salvarEstado();
-          renderizarCabecalhoDia(registro);
-          renderizarListaItens(registro);
-          renderizarPainelHistorico(registro);
-        });
-
-        // Atividade à esquerda, horário logo após e campo de observação própria da ocorrência à direita
-        const linhaTexto = document.createElement('div');
-        linhaTexto.className = 'grid grid-cols-12 items-center gap-2 flex-1 min-w-0 leading-snug';
-
-        const colunaAtividade = document.createElement('div');
-        colunaAtividade.className = 'col-span-5 sm:col-span-5 min-w-0 pr-2';
-
-        const titulo = document.createElement('span');
-        titulo.className = 'titulo-rotina text-[13px] font-medium text-slate-800 break-words cursor-pointer hover:text-blue-700';
-        titulo.title = 'Clique para editar o nome';
-        titulo.textContent = item.titulo;
-        titulo.addEventListener('click', (evento) => {
-          evento.preventDefault();
-          evento.stopPropagation();
-
-          const inputEdicaoTitulo = document.createElement('input');
-          inputEdicaoTitulo.type = 'text';
-          inputEdicaoTitulo.value = item.titulo;
-          inputEdicaoTitulo.className =
-            'w-full min-w-0 rounded-md border border-blue-400 bg-white px-2 py-0.5 text-[13px] font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500';
-
-          let finalizado = false;
-          const salvarTitulo = () => {
-            if (finalizado) return;
-            finalizado = true;
-            const novoTitulo = inputEdicaoTitulo.value.trim();
-            if (novoTitulo) {
-              item.titulo = novoTitulo;
-              salvarEstado();
-            }
-            renderizarListaItens(registro);
-            renderizarPainelHistorico(registro);
-          };
-
-          const cancelarTitulo = () => {
-            if (finalizado) return;
-            finalizado = true;
-            renderizarListaItens(registro);
-          };
-
-          inputEdicaoTitulo.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              salvarTitulo();
-            } else if (e.key === 'Escape') {
-              e.preventDefault();
-              cancelarTitulo();
-            }
-          });
-          inputEdicaoTitulo.addEventListener('blur', salvarTitulo);
-
-          titulo.replaceWith(inputEdicaoTitulo);
-          inputEdicaoTitulo.focus();
-          inputEdicaoTitulo.select();
-        });
-
-        colunaAtividade.appendChild(titulo);
-
-        const colunaHorario = document.createElement('div');
-        colunaHorario.className = 'col-span-2 sm:col-span-2 flex justify-center shrink-0';
-
-        const horarioSpan = document.createElement('span');
-        horarioSpan.className =
-          'text-[11px] font-medium text-slate-600 hover:text-blue-600 bg-slate-100/90 hover:bg-blue-50 px-2 py-0.5 rounded-md cursor-pointer transition text-center whitespace-nowrap';
-        horarioSpan.title = 'Clique para editar o horário (00–23h, 5/5 min ou livre)';
-        horarioSpan.textContent = item.horario || '+ hora';
-
-        horarioSpan.addEventListener('click', (evento) => {
-          evento.preventDefault();
-          evento.stopPropagation();
-
-          const inputEdicaoHora = document.createElement('input');
-          inputEdicaoHora.type = 'text';
-          inputEdicaoHora.inputMode = 'numeric';
-          inputEdicaoHora.setAttribute('list', 'opcoesHorarioRelogio');
-          inputEdicaoHora.value = item.horario || '';
-          inputEdicaoHora.placeholder = '08:00';
-          inputEdicaoHora.className =
-            'w-16 sm:w-20 rounded-md border border-blue-400 bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-900 text-center focus:outline-none focus:ring-2 focus:ring-blue-500';
-
-          let finalizado = false;
-          const salvarHora = () => {
-            if (finalizado) return;
-            finalizado = true;
-            item.horario = normalizarHorarioTexto(inputEdicaoHora.value);
-            registro.itens = ordenarItensPorHorario(registro.itens);
-            salvarEstado();
-            renderizarListaItens(registro);
-            renderizarPainelHistorico(registro);
-          };
-
-          const cancelarHora = () => {
-            if (finalizado) return;
-            finalizado = true;
-            renderizarListaItens(registro);
-          };
-
-          inputEdicaoHora.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              salvarHora();
-            } else if (e.key === 'Escape') {
-              e.preventDefault();
-              cancelarHora();
-            }
-          });
-          inputEdicaoHora.addEventListener('blur', salvarHora);
-
-          horarioSpan.replaceWith(inputEdicaoHora);
-          inputEdicaoHora.focus();
-          inputEdicaoHora.select();
-        });
-
-        colunaHorario.appendChild(horarioSpan);
-
-        const colunaObservacaoItem = document.createElement('div');
-        colunaObservacaoItem.className = 'col-span-5 sm:col-span-5 min-w-0';
-
-        const inputObsItem = document.createElement('input');
-        inputObsItem.type = 'text';
-        inputObsItem.value = item.observacao || '';
-        inputObsItem.placeholder = 'Escreva observações...';
-        inputObsItem.ariaLabel = `Observação de ${item.titulo}`;
-        inputObsItem.className =
-          'w-full min-w-0 rounded-full border border-slate-200 bg-white px-3 py-0.5 text-[11px] text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/30 transition';
-
-        inputObsItem.addEventListener('input', () => {
-          item.observacao = inputObsItem.value;
-          salvarEstado();
-        });
-
-        colunaObservacaoItem.appendChild(inputObsItem);
-
-        linhaTexto.appendChild(colunaAtividade);
-        linhaTexto.appendChild(colunaHorario);
-        linhaTexto.appendChild(colunaObservacaoItem);
-
-        linha.appendChild(checkbox);
-        linha.appendChild(linhaTexto);
-
-        const btnExcluir = document.createElement('button');
-        btnExcluir.type = 'button';
-        btnExcluir.setAttribute('aria-label', `Remover ${item.titulo}`);
-        btnExcluir.className = 'text-[11px] text-slate-400 hover:text-red-600 px-1.5 py-0.5 rounded-md transition shrink-0';
-        btnExcluir.textContent = '✕';
-        btnExcluir.addEventListener('click', () => {
-          if (itemEditandoHorarioId === item.id) itemEditandoHorarioId = null;
-          registro.itens = registro.itens.filter((i) => i.id !== item.id);
-          salvarEstado();
-          renderizarTudo();
-        });
-
-        linha.appendChild(btnExcluir);
-        lista.appendChild(linha);
-      });
-    }
-
-    function renderizarObservacao(registro) {
-      document.getElementById('textareaObservacao').value = registro.observacao || '';
-    }
-
-    function renderizarPainelFeitos(registro) {
-      renderizarPainelHistorico(registro);
-    }
-
-    function renderizarPainelHistorico(registro) {
-      document.getElementById('dataResumoFeitos').textContent = formatarDataCurtaBR(estado.dataAtualISO);
-      document.getElementById('nomeHistoricoPerfil').textContent = estado.perfilAtual;
-
-      const feitos = registro.itens.filter((i) => i.feito);
-      document.getElementById('badgeQtdFeitos').textContent =
-        `${feitos.length} ${feitos.length === 1 ? 'feito' : 'feitos'}`;
-
-      const ulFeitos = document.getElementById('listaFeitosDia');
-      ulFeitos.innerHTML = '';
-
-      if (feitos.length === 0) {
-        ulFeitos.innerHTML = `<li class="text-xs sm:text-sm text-slate-400 italic">Nenhum item concluído nesta data.</li>`;
-      } else {
-        feitos.forEach((item) => {
-          const li = document.createElement('li');
-          li.className = 'flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-2 bg-emerald-50/60 border border-emerald-100 rounded-xl px-3 py-1.5';
-          const obsDetalhe = item.observacao && item.observacao.trim().length > 0
-            ? `<div class="text-[11px] text-slate-500 mt-0.5">Obs.: ${escaparHTML(item.observacao.trim())}</div>`
-            : '';
-          li.innerHTML = `
-            <div class="min-w-0">
-              <span class="text-xs sm:text-sm font-medium text-slate-800">✓ ${escaparHTML(item.titulo)}</span>
-              ${obsDetalhe}
-            </div>
-            ${item.horario ? `<span class="text-xs text-slate-500 shrink-0">${escaparHTML(item.horario)}</span>` : ''}
-          `;
-          ulFeitos.appendChild(li);
-        });
-      }
-
-      const caixaObs = document.getElementById('caixaObservacaoResumo');
-      const textoObs = document.getElementById('textoObservacaoResumo');
-      if (registro.observacao && registro.observacao.trim().length > 0) {
-        caixaObs.classList.remove('hidden');
-        textoObs.textContent = registro.observacao.trim();
-      } else {
-        caixaObs.classList.add('hidden');
-        textoObs.textContent = '';
-      }
-
-      const containerHist = document.getElementById('listaHistoricoDias');
-      containerHist.innerHTML = '';
-
-      const mapaPerfil = estado.registros[estado.perfilAtual] || {};
-      const datasOrdenadas = Object.keys(mapaPerfil).sort((a, b) => b.localeCompare(a));
-
-      if (datasOrdenadas.length === 0) {
-        containerHist.innerHTML = `<p class="text-xs text-slate-400">Nenhum registro salvo ainda.</p>`;
-        return;
-      }
-
-      datasOrdenadas.forEach((dataISO) => {
-        const reg = mapaPerfil[dataISO];
-        const qtdFeitos = (reg.itens || []).filter((i) => i.feito).length;
-        const qtdTotal = (reg.itens || []).length;
-        const temObs = Boolean(reg.observacao && reg.observacao.trim().length > 0);
-        const ehSelecionado = dataISO === estado.dataAtualISO;
-        const ehDomingo = parseDataISO(dataISO).getDay() === 0;
-
-        const itemBtn = document.createElement('button');
-        itemBtn.type = 'button';
-        itemBtn.className = `w-full text-left flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition ${
-          ehSelecionado
-            ? 'border-blue-500 bg-blue-50/70'
-            : 'border-slate-200/80 hover:bg-slate-50'
-        }`;
-
-        itemBtn.innerHTML = `
-          <div>
-            <div class="text-xs sm:text-sm font-semibold text-slate-800">
-              ${escaparHTML(formatarDataCurtaBR(dataISO))}
-              <span class="${ehDomingo ? 'text-blue-500' : 'text-slate-500 font-medium'} ml-1">
-                • ${escaparHTML(obterNomeDiaSemana(dataISO))}
-              </span>
-            </div>
-            <div class="text-[11px] text-slate-500 mt-0.5">
-              ${qtdFeitos} de ${qtdTotal} feitos${temObs ? ' • Com observação' : ''}
-            </div>
-          </div>
-          <span class="text-xs font-semibold text-blue-600">Abrir →</span>
-        `;
-
-        itemBtn.addEventListener('click', () => {
-          itemEditandoHorarioId = null;
-          estado.dataAtualISO = dataISO;
-          estado.abaAtiva = 'atividades';
-          salvarEstado();
-          renderizarTudo();
-        });
-
-        containerHist.appendChild(itemBtn);
-      });
-    }
-
-    function renderizarAbas() {
-      const btnAtividades = document.getElementById('abaAtividades');
-      const btnHistorico = document.getElementById('abaHistorico');
-      const painelAtividades = document.getElementById('painelAtividades');
-      const painelHistorico = document.getElementById('painelHistorico');
-
-      if (estado.abaAtiva === 'atividades') {
-        btnAtividades.className =
-          'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold bg-blue-600 text-white shadow-sm transition text-left sm:text-center';
-        btnHistorico.className =
-          'py-1.5 px-3 rounded-xl text-[11px] font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition shrink-0';
-        painelAtividades.classList.remove('hidden');
-        painelHistorico.classList.add('hidden');
-      } else {
-        btnHistorico.className =
-          'py-1.5 px-3 rounded-xl text-[11px] font-semibold bg-blue-600 text-white shadow-sm transition shrink-0';
-        btnAtividades.className =
-          'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition text-left sm:text-center';
-        painelHistorico.classList.remove('hidden');
-        painelAtividades.classList.add('hidden');
-      }
-    }
-
-    function renderizarTudo() {
-      const registro = obterRegistroDia(estado.perfilAtual, estado.dataAtualISO);
-      renderizarPerfis();
-      renderizarCabecalhoDia(registro);
-      renderizarListaItens(registro);
-      renderizarObservacao(registro);
-      renderizarPainelHistorico(registro);
-      renderizarAbas();
-    }
-
-    function escaparHTML(texto) {
-      const div = document.createElement('div');
-      div.textContent = texto;
-      return div.innerHTML;
-    }
-
-    // =========================================================================
-    // EVENTOS DA APLICAÇÃO
-    // =========================================================================
-    document.addEventListener('DOMContentLoaded', () => {
-      preencherOpcoesRelogio();
-      carregarEstado();
-      renderizarTudo();
-
-      // Navegação dia anterior / próximo
-      document.getElementById('btnDiaAnterior').addEventListener('click', () => mudarDia(-1));
-      document.getElementById('btnDiaSeguinte').addEventListener('click', () => mudarDia(1));
-
-      // Filtro por data
-      document.getElementById('inputDataFiltro').addEventListener('change', (e) => {
-        if (e.target.value) {
-          itemEditandoHorarioId = null;
-          estado.dataAtualISO = e.target.value;
-          salvarEstado();
-          renderizarTudo();
-        }
-      });
-
-      // Botão HOJE (retorna para a data de referência inicial 24/11/2026)
-      document.getElementById('btnHoje').addEventListener('click', () => {
-        itemEditandoHorarioId = null;
-        estado.dataAtualISO = DATA_INICIAL_ISO;
-        salvarEstado();
-        renderizarTudo();
-      });
-
-      // Alternância entre abas Atividades e Histórico
-      document.getElementById('abaAtividades').addEventListener('click', () => {
-        estado.abaAtiva = 'atividades';
-        renderizarAbas();
-      });
-
-      document.getElementById('abaHistorico').addEventListener('click', () => {
-        itemEditandoHorarioId = null;
-        estado.abaAtiva = 'historico';
-        renderizarAbas();
-      });
-
-      // Formulário de nova ocorrência
-      const formNova = document.getElementById('formNovaOcorrencia');
-      const inputTitulo = document.getElementById('inputTituloOcorrencia');
-      const selectHora = document.getElementById('selectHoraRelogio');
-      const selectMinuto = document.getElementById('selectMinutoRelogio');
-      const inputHorarioLivre = document.getElementById('inputHorarioLivre');
-
-      document.getElementById('btnToggleNovaOcorrencia').addEventListener('click', () => {
-        const abrindo = formNova.classList.contains('hidden');
-        formNova.classList.toggle('hidden');
-        if (abrindo) {
-          sincronizarCampoLivreComRelogio();
-          inputTitulo.focus();
-        }
-      });
-
-      selectHora.addEventListener('change', sincronizarCampoLivreComRelogio);
-      selectMinuto.addEventListener('change', sincronizarCampoLivreComRelogio);
-
-      document.getElementById('btnLimparRelogio').addEventListener('click', () => {
-        inputHorarioLivre.value = '';
-        inputHorarioLivre.focus();
-      });
-
-      document.getElementById('btnCancelarOcorrencia').addEventListener('click', () => {
-        formNova.classList.add('hidden');
-        formNova.reset();
-        preencherSeletoresRelogio();
-      });
-
-      formNova.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const titulo = inputTitulo.value.trim();
-        const horarioBruto = inputHorarioLivre.value.trim() || `${selectHora.value}:${selectMinuto.value}`;
-        const horario = normalizarHorarioTexto(horarioBruto);
-        if (!titulo) return;
-
-        const registro = obterRegistroDia(estado.perfilAtual, estado.dataAtualISO);
-        registro.itens.push({
-          id: `${estado.dataAtualISO}-${Date.now()}`,
-          titulo,
-          horario,
-          observacao: '',
-          feito: false
-        });
-        registro.itens = ordenarItensPorHorario(registro.itens);
-
-        salvarEstado();
-        formNova.reset();
-        preencherSeletoresRelogio();
-        sincronizarCampoLivreComRelogio();
-        formNova.classList.add('hidden');
-        renderizarTudo();
-      });
-
-      // Salvamento das observações do dia em localStorage
-      let timerObs = null;
-      const textareaObs = document.getElementById('textareaObservacao');
-      const statusObs = document.getElementById('statusObservacao');
-
-      textareaObs.addEventListener('input', () => {
-        const registro = obterRegistroDia(estado.perfilAtual, estado.dataAtualISO);
-        registro.observacao = textareaObs.value;
-        salvarEstado();
-        renderizarPainelHistorico(registro);
-
-        statusObs.classList.remove('opacity-0');
-        clearTimeout(timerObs);
-        timerObs = setTimeout(() => {
-          statusObs.classList.add('opacity-0');
-        }, 1200);
-      });
-
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch((erro) => {
-            console.error('Erro ao registrar Service Worker:', erro);
-          });
-        });
-      }
-    });
-  </script>
-</body>
-</html>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7dd3fc"><link rel="manifest" href="./manifest.json"><title>Rotina</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,Arial;margin:0;background:#fff;color:#0c4a6e}
+.wrap{max-width:760px;margin:auto;padding:16px 16px 104px}
+.logo{width:84px;height:84px;margin:14px auto 4px;border-radius:50%;background:#7dd3fc;color:#fff;font-size:48px;font-weight:900;display:flex;align-items:center;justify-content:center}
+h1{text-align:center;margin:4px;letter-spacing:1px}.sub{text-align:center;color:#0284c7}
+#perfis{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+#perfis button{border:0;border-radius:999px;padding:10px 16px;font-weight:800;background:#e0f2fe;color:#0369a1;cursor:pointer}
+#perfis .ativo{background:#38bdf8;color:#fff}
+#agora{background:#38bdf8;color:#fff;border-radius:16px;padding:18px;margin:12px 0}#agora h2{margin:6px 0;font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.grid button{border:1px solid #bae6fd;border-radius:16px;padding:20px 6px;background:#fff;color:#0c4a6e;font-weight:800;cursor:pointer}
+.grid span{display:block;font-size:27px;margin-bottom:7px;color:#0284c7}
+.data{display:flex;justify-content:space-between;align-items:center}.data button{border:0;background:#e0f2fe;color:#0369a1;width:42px;height:42px;border-radius:50%;font-size:22px;cursor:pointer}
+.bloco{display:flex;gap:10px;align-items:center;color:#fff;border-radius:14px;padding:10px 12px;margin:5px 0;cursor:pointer}
+.hora{font-weight:900;min-width:54px}.hora span{display:block;font-size:12px;opacity:.9}
+.meio{flex:1}.meio b{font-size:14px}.meio span{display:block;font-size:12px;opacity:.95}
+.bloco input{width:24px;height:24px}.lapis{border:0;background:#ffffff55;border-radius:50%;width:32px;height:32px;cursor:pointer}
+.feito{text-decoration:line-through;opacity:.65}.hidden{display:none!important}
+.card{background:#f0f9ff;border:1px solid #bae6fd;border-radius:18px;padding:18px;margin:12px 0}
+label{font-size:13px;font-weight:800;letter-spacing:1px}input,select,textarea{width:100%;font:inherit;padding:13px;border:1px solid #bae6fd;border-radius:10px;margin:6px 0 14px;background:#fff;color:#0c4a6e}
+.dias{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 16px}.dias label{background:#e0f2fe;color:#0369a1;border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dias input{display:none}.dias label:has(input:checked){background:#0284c7;color:#fff}
+.salvar{width:100%;border:0;background:#0284c7;color:#fff;padding:16px;border-radius:999px;font-weight:900;font-size:16px;cursor:pointer}
+.todas-item{background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:14px;margin:8px 0}.todas-item span{display:block;color:#0284c7;font-size:13px;margin-top:4px}
+.barra{background:#e0f2fe;border-radius:999px;height:14px;overflow:hidden;margin:5px 0 12px}.barra i{display:block;height:100%;background:#38bdf8}
+.rank{display:flex;justify-content:space-between;font-size:14px}
+#progresso{position:fixed;left:16px;bottom:88px;background:#0284c7;color:#fff;border-radius:999px;padding:12px 18px;display:flex;gap:12px;align-items:center}
+#progresso b{font-size:23px}#progresso span{font-size:12px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #bae6fd;display:flex;z-index:5}
+nav button{flex:1;border:0;background:#fff;padding:11px 2px;font-weight:800;color:#0369a1;cursor:pointer}nav span{display:block;font-size:21px}
+.modal{position:fixed;inset:0;background:rgba(12,74,110,.45);z-index:99;display:flex;align-items:center;justify-content:center;padding:16px}
+
+.timeline-head{display:grid;grid-template-columns:64px 22px 1fr;gap:8px;color:#0284c7;font-weight:800;letter-spacing:1px;margin:14px 0 8px}
+.linha-tempo{display:grid;grid-template-columns:64px 22px 1fr;gap:8px;align-items:stretch}
+.linha-tempo .hora-col{font-weight:800;color:#0c4a6e;padding-top:14px}
+.linha-tempo .ponto{position:relative;display:flex;justify-content:center}
+.linha-tempo .ponto:before{content:'';position:absolute;top:0;bottom:0;border-left:2px dotted #7dd3fc}
+.linha-tempo .ponto i{width:15px;height:15px;border-radius:50%;background:#0284c7;margin-top:16px;z-index:1;border:3px solid #e0f2fe}
+.linha-tempo.passou{opacity:.45}.linha-tempo.agora .ponto i{background:#0284c7;box-shadow:0 0 0 7px #bae6fd}
+#evolucao{position:fixed;left:0;right:0;bottom:62px;background:#0369a1;color:#fff;display:flex;align-items:center;gap:16px;padding:14px 18px;z-index:4}
+.circulo{width:92px;height:92px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:21px;flex:none}
+.circulo small{font-size:14px}
+#evolucao .mais{margin-left:auto;width:58px;height:58px;border-radius:50%;border:0;background:#0284c7;color:#fff;font-size:34px;cursor:pointer}
+.wrap{padding-bottom:210px}
+
+html,body{overflow-x:hidden;max-width:100vw}img{max-width:100%}
+.topo-perfis{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.r-mini{width:44px;height:44px;border-radius:11px;background:#00a9e8;color:#fff;font-size:27px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+#perfis{margin:0}
+@media(max-width:560px){
+ .wrap{padding:12px 10px 220px}
+ #perfis button{padding:8px 12px;font-size:13px}
+ .grid{grid-template-columns:repeat(3,1fr);gap:7px}.grid button{padding:14px 2px;font-size:11px}.grid span{font-size:21px}
+ #evolucao{gap:10px;padding:10px 12px;bottom:58px}
+ .circulo{width:72px;height:72px;font-size:17px}.circulo span{width:58px!important;height:58px!important}
+ #evolucao b{font-size:22px!important}#evolucao div{font-size:12px}
+ #evolucao .mais{width:46px;height:46px;font-size:27px}
+ nav button{font-size:11px;padding:9px 0}nav span{font-size:18px}
+ .timeline-head,.linha-tempo{grid-template-columns:48px 16px 1fr;gap:5px}
+ .bloco{padding:8px}.meio b{font-size:12px}
+}
+
+.wrap{max-width:520px;padding-bottom:96px}
+#evolucao{position:static;border-radius:18px;margin:16px 0}
+nav{max-width:520px;margin:auto;left:0;right:0}
+#agora{border-radius:18px}
+.grid button{border-radius:18px}
+section h2{margin:18px 0 8px}
+
+#agora{padding:10px 14px;margin:8px 0;border-radius:12px}
+#agora h2{display:inline;font-size:15px;margin:0}
+#agora small{font-size:11px;margin-right:8px}
+#agora p{display:inline;font-size:12px;margin-left:8px;opacity:.9}
+.bloco{padding:6px 10px;margin:3px 0;border-radius:10px;gap:8px}
+.hora{min-width:44px;font-size:13px}.hora span{display:inline;font-size:11px;margin-left:4px}
+.meio{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meio b{font-size:13px}.meio span{display:inline;font-size:11px;margin-left:8px}
+.lapis{width:26px;height:26px;font-size:12px}.bloco input{width:20px;height:20px}
+.linha-tempo .hora-col{padding-top:8px;font-size:13px}
+.linha-tempo .ponto i{margin-top:10px;width:11px;height:11px}
+.grid button{padding:12px 2px}.grid span{font-size:20px;margin-bottom:3px}
+
+#agora small{display:block;margin:0 0 2px}
+#agora h2{display:inline}
+.modal{padding:10px}
+.modal .card{max-height:92vh;overflow:auto}
+@media(max-width:560px){.modal .card{padding:14px}input,select,textarea{padding:10px;margin-bottom:10px}}
+
+*{box-sizing:border-box}
+html,body{width:100%;overflow-x:hidden}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding-bottom:110px}
+#evolucao{position:relative;z-index:1;margin:16px 0 24px}
+nav{z-index:20;background:#fff;box-shadow:0 -2px 12px rgba(3,105,161,.15)}
+@media(max-width:560px){.wrap{max-width:100vw;padding-left:10px;padding-right:10px}nav{max-width:100vw}}
+
+.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;flex-wrap:nowrap}
+.dias label{width:auto;height:42px;border-radius:999px;font-size:12px;padding:0 2px}
+.repetir{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #bae6fd;border-radius:12px;padding:13px;margin:6px 0 14px;cursor:pointer}
+.repetir input{width:24px;height:24px;margin:0}
+.dias.desligado{opacity:.35;pointer-events:none}
+
+#agora,.evolucao{background:#ffedd5!important;color:#7c2d12!important;border:2px solid #fdba74}
+#agora small,#agora p{color:#9a3412!important}
+.evolucao .circulo{background:conic-gradient(#fb923c var(--pct,0%),#fed7aa 0)!important}
+.evolucao .circulo span{background:#fff7ed!important;color:#7c2d12!important}
+.mais{background:#fb923c!important;color:#fff!important}
+.bloco{touch-action:pan-y;transition:transform .18s;user-select:none}
+
+.quem{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.quem label{flex:1;text-align:center;padding:12px 2px;border:1px solid #bae6fd;border-radius:999px;background:#fff;cursor:pointer;font-size:13px;font-weight:700}
+.quem input{display:none}
+.quem label:has(input:checked){background:#38bdf8;color:#fff;border-color:#38bdf8}
+</style></head><body><div class="wrap">
+<div class="topo-perfis"><img src="data:image/png;base64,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" alt="R" style="width:44px;height:44px;border-radius:11px;flex:none"><div id="perfis"></div></div>
+<section id="tela-principal" class="tela"><div id="agora"></div>
+<div class="data"><button onclick="mudarDia(-1)">‹</button><div style="text-align:center"><h2 style="margin:0">Rotina do dia</h2><div id="diaTxt2"></div></div><button onclick="mudarDia(1)">›</button></div><div class="timeline-head"><span>HORA</span><span></span><span>ROTINA</span></div><div id="preview"></div><div class="grid">
+<button onclick="ir('principal')"><span>⌂</span>PRINCIPAL</button>
+<button onclick="ir('hoje')"><span>☰</span>ROTINA DO DIA</button>
+<button onclick="ir('adicionar')"><span>+</span>ADICIONAR</button>
+<button onclick="ir('todas')"><span>▦</span>TODAS AS ROTINAS</button>
+<button onclick="backup()"><span>💾</span>BACKUP</button>
+<button onclick="ir('stats')"><span>📊</span>ESTATÍSTICA</button></div></section>
+
+<section id="tela-hoje" class="tela hidden">
+<div class="data"><button onclick="mudarDia(-1)">‹</button><div style="text-align:center"><b id="dataTxt"></b><div id="diaTxt"></div></div><button onclick="mudarDia(1)">›</button></div>
+<p style="color:#0284c7;font-size:13px">Dois cliques no bloco para editar. Marcar confirma os minutos reais.</p>
+<div class="timeline-head"><span>HORA</span><span></span><span>ROTINA</span></div><main id="lista"></main></section>
+
+<section id="tela-todas" class="tela hidden"><h2>Todas as rotinas</h2>
+<div class="grid"><button onclick="filtro='todas';render()">▦ TODAS</button><button onclick="filtro='futuras';render()">🗓️ FUTURAS</button><button onclick="filtro='desativadas';render()">🚫 DESATIVADAS</button></div>
+<div id="todas"></div></section>
+
+<section id="tela-adicionar" class="tela hidden"><h2>Adicionar rotina</h2>
+<form class="card" onsubmit="adicionar(event)">
+<label>TÍTULO</label><input id="aTitulo" required placeholder="Ex: Acordar, desligar ventilador, higiene e pesar">
+<label>DIA DA ROTINA</label><input id="aInicio" type="date">
+<label>PARA QUEM? <span style="color:#0284c7;cursor:pointer" onclick="document.querySelectorAll('.quem input').forEach(x=>x.checked=true)">marcar nós cinco</span></label><div class="quem" id="aQuem"></div><label class="repetir"><input type="checkbox" id="aRepetir" onchange="aDias.classList.toggle('desligado',!this.checked)"><span>Repetir nos dias futuros</span></label><label>REPETE NOS DIAS</label><div class="dias desligado" id="aDias"></div>
+<label>HORÁRIO</label><input id="aHora" type="time" required>
+<label>DURAÇÃO (MINUTOS)</label><input id="aDur" type="number" value="30" min="0">
+<label>CATEGORIA</label><select id="aCat"></select>
+<div style="display:flex;gap:7px;align-items:end"><div style="flex:1"><label>NOVA CATEGORIA</label><input id="novaCat" placeholder="Ex: Culto"></div><div><label>COR</label><input id="novaCor" type="color" value="#0284c7" style="width:58px;padding:4px"></div><button type="button" onclick="addCategoria()" style="padding:13px;border:0;border-radius:10px;background:#e0f2fe;font-weight:800;margin-bottom:14px">+ Criar</button></div><label>TIPO DE ALERTA</label><select id="aAlerta"><option>Notificação</option><option>Despertador</option><option>Não avisar</option></select>
+<label>DESCRIÇÃO</label><textarea id="aDesc"></textarea>
+<button class="salvar">SALVAR</button></form></section>
+
+<section id="tela-stats" class="tela hidden"><h2>Estatística</h2>
+<div class="grid"><button onclick="periodo=1;render()">HOJE</button><button onclick="periodo=7;render()">7 DIAS</button><button onclick="periodo=30;render()">30 DIAS</button></div>
+<div id="stats" class="card"></div></section>
+</div>
+
+<div id="modal" class="modal hidden" onclick="if(event.target===this)fechar()"><div class="card" style="width:100%;max-width:440px;background:#fff">
+<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Editar rotina</h3><button onclick="fechar()" aria-label="Fechar" style="border:0;background:#e0f2fe;color:#0369a1;width:38px;height:38px;border-radius:50%;font-size:20px;font-weight:900;cursor:pointer">×</button></div>
+<label>TEXTO</label><input id="eTitulo"><label>HORA</label><input id="eHora" type="time">
+<label>DURAÇÃO (MIN)</label><input id="eDur" type="number"><label>CATEGORIA</label><select id="eCat"></select>
+<label>APLICAR</label><select id="eEscopo"><option value="hoje">Só neste dia</option><option value="futuro">Neste dia e nos futuros</option></select>
+<button class="salvar" onclick="salvarEdicao()">SALVAR</button>
+<div style="display:flex;gap:8px;margin-top:10px">
+<button style="flex:1;padding:12px;border:0;border-radius:999px;background:#e0f2fe" onclick="desativar()">Desativar</button>
+<button style="flex:1;padding:12px;border:0;border-radius:999px;background:#fee2e2" onclick="apagar()">Apagar</button>
+<button style="flex:1;padding:12px;border:0;border-radius:999px;background:#f1f5f9" onclick="fechar()">Cancelar</button></div>
+</div></div>
+
+<div id="evolucao"></div>
+<nav>
+<button onclick="ir('principal')"><span>⌂</span>Principal</button>
+<button onclick="ir('hoje')"><span>🗓️</span>Hoje</button>
+<button onclick="ir('adicionar')"><span>＋</span>Adicionar</button>
+<button onclick="ir('todas')"><span>▦</span>Todas</button>
+<button onclick="ir('stats')"><span>📊</span>Estatística</button></nav>
+
+<script>
+const PERFIS=['Renan','Talita','Enzo','Ester','Estela'];
+const CATS=['Acordar','Sono','Alimentação','Oração','Bíblia','Igreja','Conversar/Espiritual','Música','Estudo','Trabalho','Casa','Família','Sair','Diversão','Desfrute','Descanso','Celular','Leitura','Brincar'];
+const CORES={'Acordar':'#38bdf8','Sono':'#334155','Alimentação':'#f5a623','Oração':'#7c5cd6','Bíblia':'#8b5cf6','Igreja':'#6d28d9','Conversar/Espiritual':'#a78bfa','Música':'#ec4899','Estudo':'#a3c614','Trabalho':'#2563eb','Casa':'#7c5cd6','Família':'#22a06b','Sair':'#14b8a6','Diversão':'#e83e8c','Desfrute':'#f472b6','Descanso':'#38bdf8','Celular':'#64748b','Leitura':'#0891b2','Brincar':'#22a06b'};
+const ICONES={'Acordar':'☀️','Sono':'🌙','Alimentação':'🍴','Oração':'🙏','Bíblia':'📖','Igreja':'⛪','Conversar/Espiritual':'💬','Música':'🎻','Estudo':'🎓','Trabalho':'💻','Casa':'🏠','Família':'👨‍👩‍👧','Sair':'🚗','Diversão':'😊','Desfrute':'🌅','Descanso':'😴','Celular':'📱','Leitura':'📚','Brincar':'⚽'};
+let perfil='Renan',tela='principal',filtro='todas',periodo=7,data=new Date();data.setHours(12,0,0,0);
+let db=JSON.parse(localStorage.getItem('rotina-v1')||'null');
+const iso=d=>{let x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
+function modelo(p,h,t,c,dur,dias){return{id:Math.random().toString(36).slice(2),perfil:p,hora:h,titulo:t,cat:c,dur:dur,dias:dias||[0,1,2,3,4,5,6],inicio:'2026-12-17',ativa:true,alerta:'Notificação',desc:''}}
+if(!db){db={modelos:[],ocorrencias:{},categorias:{}};
+ salvar();
+}
+Object.entries(db.categorias||{}).forEach(([n,c])=>{if(!CATS.includes(n))CATS.push(n);CORES[n]=c;ICONES[n]='⭐'});
+function salvar(){localStorage.setItem('rotina-v1',JSON.stringify(db))}
+function ir(t){tela=t;render();scrollTo(0,0)}
+function mudarDia(n){data.setDate(data.getDate()+n);render()}
+function doDia(d){
+ return db.modelos.filter(m=>m.perfil===perfil&&m.ativa&&iso(d)>=m.inicio&&m.dias.includes(d.getDay())&&(!m.fim||iso(d)<=m.fim))
+ .map(m=>{let o=db.ocorrencias[perfil+'|'+iso(d)+'|'+m.id]||{};return{...m,...o,modeloId:m.id}})
+ .filter(x=>!x.apagada).sort((a,b)=>a.hora.localeCompare(b.hora));
+}
+let editando=null;
+function editar(id){editando=doDia(data).find(x=>x.modeloId===id);
+ eTitulo.value=editando.titulo;eHora.value=editando.hora;eDur.value=editando.dur;
+ eCat.innerHTML=CATS.map(c=>'<option '+(c===editando.cat?'selected':'')+'>'+c+'</option>').join('');
+ modal.classList.remove('hidden')}
+function fechar(){modal.classList.add('hidden')}
+function chave(id){return perfil+'|'+iso(data)+'|'+id}
+function salvarEdicao(){
+ if(eEscopo.value==='futuro'){let m=db.modelos.find(x=>x.id===editando.modeloId);let ontem=new Date(data);ontem.setDate(ontem.getDate()-1);db.modelos.push({...m,id:Math.random().toString(36).slice(2),titulo:eTitulo.value,hora:eHora.value,dur:(eDur.value==='' ? 0 : +eDur.value),cat:eCat.value,inicio:iso(data),fim:null});m.fim=iso(ontem);
+  delete db.ocorrencias[chave(editando.modeloId)];
+ }else{db.ocorrencias[chave(editando.modeloId)]={titulo:eTitulo.value,hora:eHora.value,dur:(eDur.value==='' ? 0 : +eDur.value),cat:eCat.value}}
+ salvar();fechar();render()}
+function desativar(){db.modelos.find(x=>x.id===editando.modeloId).ativa=false;salvar();fechar();render()}
+function apagar(){db.ocorrencias[chave(editando.modeloId)]={apagada:true};salvar();fechar();render()}
+let swipeX=null,swipeId=null;
+function swipeInicio(e,el,id){if(e.target.closest('input,button'))return;swipeX=e.clientX;swipeId=id;el.style.transition='none'}
+function swipeMove(e,el){if(swipeX===null)return;let dx=e.clientX-swipeX;if(dx<0)el.style.transform='translateX('+Math.max(dx,-130)+'px)'}
+function swipeFim(e,el,id){if(swipeX===null)return;let dx=e.clientX-swipeX;swipeX=null;el.style.transition='transform .18s';el.style.transform='';
+ if(dx<-90){if(confirm('Excluir só neste dia? Os outros dias continuam.')){db.ocorrencias[chave(id)]={apagada:true};salvar();render()}}}
+function confirmar(id,el){let x=doDia(data).find(y=>y.modeloId===id);let k=chave(id);
+ let o=db.ocorrencias[k]||{};
+ if(el.checked){let m=prompt('Quantos minutos reais? Planejado: '+x.dur,x.dur);o.feito=true;o.minReal=m===null?x.dur:(+m||0);
+  o.obs=prompt('Páginas, módulo ou motivo (opcional):',o.obs||'')||''}
+ else{o.feito=false}
+ db.ocorrencias[k]=o;salvar();render()}
+function addCategoria(){let n=novaCat.value.trim();if(!n)return alert('Digite o nome');db.categorias=db.categorias||{};db.categorias[n]=novaCor.value;if(!CATS.includes(n))CATS.push(n);CORES[n]=novaCor.value;ICONES[n]='⭐';aCat.innerHTML=CATS.map(c=>'<option '+(c===n?'selected':'')+'>'+c+'</option>').join('');salvar();novaCat.value=''}
+function adicionar(e){e.preventDefault();
+ let repete=aRepetir.checked;
+ let dias=[...document.querySelectorAll('.diaSem:checked')].map(x=>+x.value);
+ let dia=aInicio.value||iso(data);
+ let d0=new Date(dia+'T12:00:00');
+ (()=>{let qs=[...document.querySelectorAll('.quem input:checked')].map(x=>x.value);return qs.length?qs:[perfil]})().forEach(p=>db.modelos.push({id:Math.random().toString(36).slice(2),perfil:p,hora:aHora.value,titulo:aTitulo.value,cat:aCat.value,
+  dur:(aDur.value==='' ? 30 : +aDur.value),dias:repete?(dias.length?dias:[0,1,2,3,4,5,6]):[d0.getDay()],inicio:dia,fim:repete?null:dia,ativa:true,alerta:aAlerta.value,desc:aDesc.value}));
+ salvar();e.target.reset();aInicio.value=iso(data);aDias.classList.add('desligado');ir('hoje')}
+function render(){
+ if(!aQuem.children.length)aQuem.innerHTML=PERFIS.map(p=>'<label><input type="checkbox" value="'+p+'" '+(p===perfil?'checked':'')+'>'+p+'</label>').join('');
+ perfis.innerHTML=PERFIS.map(p=>'<button class="'+(p===perfil?'ativo':'')+'" onclick="perfil=\''+p+'\';render()">'+p+'</button>').join('');
+ document.querySelectorAll('.tela').forEach(e=>e.classList.add('hidden'));
+ document.getElementById('tela-'+tela).classList.remove('hidden');evolucao.style.display=(tela==='principal'||tela==='hoje')?'flex':'none';
+ dataTxt.textContent=data.toLocaleDateString('pt-BR');
+ diaTxt.textContent=data.toLocaleDateString('pt-BR',{weekday:'long'});diaTxt2.textContent=data.toLocaleDateString('pt-BR')+' · '+data.toLocaleDateString('pt-BR',{weekday:'long'});
+ let r=doDia(data),feitos=r.filter(x=>x.feito).length;
+ let now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+ let prox=r.find(x=>x.hora>=hm&&!x.feito)||r.find(x=>!x.feito);
+ agora.innerHTML=prox?'<small>PRÓXIMA ROTINA DE '+perfil.toUpperCase()+'</small><h2>'+prox.hora+' - '+prox.titulo.toUpperCase()+'</h2><p>'+prox.cat+' · '+prox.dur+'min</p>':'<h2>Dia concluído</h2>';
+ let pct=r.length?Math.round(feitos/r.length*100):0;evolucao.innerHTML='<div class="circulo" style="--pct:'+pct+'%;background:conic-gradient(#fb923c '+pct+'%,#075985 0)"><span style="background:#0369a1;border-radius:50%;width:74px;height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center">'+feitos+'/'+r.length+'<small>'+pct+'%</small></span></div><div><small>HORA ATUAL:</small> <b style="font-size:30px">'+hm+'h</b><div>HOJE VOCÊ AINDA TEM '+(r.length-feitos)+' ROTINAS PARA SEGUIR</div></div><button class="mais" onclick="ir(\'adicionar\')">+</button>';
+ lista.innerHTML=r.map(x=>'<div class="bloco" onpointerdown="swipeInicio(event,this,\''+x.modeloId+'\')" onpointermove="swipeMove(event,this)" onpointerup="swipeFim(event,this,\''+x.modeloId+'\')" ondblclick="editar(\''+x.modeloId+'\')" style="background:'+(CORES[x.cat]||'#38bdf8')+'">'
+  +'<div class="hora">'+x.hora+'<span>'+x.dur+'min</span></div>'
+  +'<div class="meio" onclick="editar(\''+x.modeloId+'\')"><b class="'+(x.feito?'feito':'')+'">'+(ICONES[x.cat]||'')+' '+x.titulo+'</b><span>'+x.cat+(x.feito?' · real '+(x.minReal??x.dur)+'min':'')+(x.obs?' · '+x.obs:'')+'</span></div>'
+  +'<button class="lapis" onclick="editar(\''+x.modeloId+'\')">✏️</button>'
+  +'<input type="checkbox" '+(x.feito?'checked':'')+' onchange="confirmar(\''+x.modeloId+'\',this)"></div>').join('');
+ preview.innerHTML=lista.innerHTML;let ms=db.modelos.filter(m=>m.perfil===perfil);
+ if(filtro==='desativadas')ms=ms.filter(m=>!m.ativa);
+ else if(filtro==='futuras')ms=ms.filter(m=>m.ativa);
+ else ms=ms.filter(m=>m.ativa);
+ todas.innerHTML='<h3>'+filtro.toUpperCase()+' de '+perfil+'</h3>'+(ms.length?ms.sort((a,b)=>a.hora.localeCompare(b.hora)).map(m=>'<div class="todas-item"><b>🚩 '+m.titulo.toUpperCase()+'</b><span>'+m.dias.map(d=>['DOM','SEG','TER','QUA','QUI','SEX','SAB'][d]).join(', ')+' · '+m.hora+' · '+m.cat+' · desde '+m.inicio+'</span></div>').join(''):'<p>Nenhuma aqui.</p>');
+ stats.innerHTML=statsHTML();
+}
+aCat.innerHTML=CATS.map(c=>'<option>'+c+'</option>').join('');
+aDias.innerHTML=['DOM','SEG','TER','QUA','QUI','SEX','SAB'].map((d,i)=>'<label><input class="diaSem" type="checkbox" value="'+i+'">'+d+'</label>').join('');
+aInicio.value=iso(new Date());
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
