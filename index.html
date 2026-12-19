@@ -138,7 +138,7 @@ nav{z-index:20;background:#fff;box-shadow:0 -2px 12px rgba(3,105,161,.15)}
 <div class="card"><h3>Cor da categoria</h3><p>Muda a cor de uma categoria para todos, em todos os dias. Ex: Sono preto virar azul escuro.</p>
 <label>CATEGORIA</label><select id="corCat"></select>
 <label>NOVA COR</label><input id="corNova" type="color" value="#1e3a8a" style="height:52px;padding:4px">
-<button class="salvar" type="button" onclick="mudarCorCategoria()">APLICAR COR PARA TODOS</button></div>
+<button class="salvar" type="button" onclick="mudarCorCategoria()">APLICAR COR PARA TODOS</button><button class="salvar" type="button" style="background:#dc2626!important;margin-top:8px" onclick="excluirCategoria()">EXCLUIR ESTA CATEGORIA</button></div>
 <div class="card"><h3>Subir em lote</h3><p>Uma rotina por linha, assim:<br>06:00;Acordar e higienizar;Acordar;15;todos<br>09:00;Faculdade;Estudo;120;Renan<br>Quem pode ser: todos, ou nomes separados por vírgula.</p>
 <textarea id="lote" rows="8" placeholder="06:00;Acordar e higienizar;Acordar;15;todos"></textarea>
 <button class="salvar" type="button" onclick="importarLote()">IMPORTAR LOTE NESTE DIA</button></div>
@@ -225,6 +225,14 @@ function importarLote(){let linhas=lote.value.split('\n').map(s=>s.trim()).filte
  salvar();lote.value='';alert(n+' rotinas importadas');ir('hoje')}
 function justificar(){let motivo=prompt('Por que não cumpriu? Ex: visita em casa');if(motivo===null)return;
  db.ocorrencias[chave(editando.modeloId)]={feito:false,obs:'Justificativa: '+motivo};salvar();fechar();render()}
+function excluirCategoria(){let c=corCat.value;
+ if(!confirm('Excluir a categoria '+c+'? As rotinas dela passam para Casa.'))return;
+ let i=CATS.indexOf(c);if(i>=0)CATS.splice(i,1);
+ if(db.categorias)delete db.categorias[c];if(db.coresCat)delete db.coresCat[c];
+ db.modelos.forEach(m=>{if(m.cat===c)m.cat='Casa'});
+ corCat.innerHTML=CATS.map(x=>'<option>'+x+'</option>').join('');
+ aCat.innerHTML=CATS.map(x=>'<option>'+x+'</option>').join('');
+ salvar();render();alert('Categoria '+c+' excluída')}
 function confirmar(id,el){let x=doDia(data).find(y=>y.modeloId===id);let k=chave(id);
  let o=db.ocorrencias[k]||{};
  if(el.checked){let m=prompt('Quantos minutos reais? Planejado: '+x.dur,x.dur);o.feito=true;o.minReal=m===null?x.dur:(+m||0);
@@ -241,13 +249,21 @@ function adicionar(e){e.preventDefault();
   dur:(aDur.value==='' ? 0 : +aDur.value),dias:repete?(dias.length?dias:[0,1,2,3,4,5,6]):[d0.getDay()],inicio:dia,fim:!repete?dia:(aEscopoRepete.value==='sempre'?null:(()=>{let d=new Date(dia+'T12:00:00');d.setDate(d.getDate()+((7-d.getDay())%7));return iso(d)})()),ativa:true,alerta:aAlerta.value,desc:aDesc.value}));
  salvar();e.target.reset();aInicio.value=iso(data);aDias.classList.add('desligado');ir('hoje')}
 function aplicarTema(){let c=CORES_PERFIL[perfil]||'#00B0F0';
-  document.documentElement.style.setProperty('--perfil',c);
   let s=document.getElementById('temaPerfil');if(!s){s=document.createElement('style');s.id='temaPerfil';document.head.appendChild(s)}
-  s.textContent='#agora,#evolucao{background:'+c+'33!important;border:2px solid '+c+'!important;color:#1e293b!important}'
+  s.textContent='body{background:'+c+'14!important}'
+   +'h1,h2,h3,label{color:'+c+'!important}'
+   +'#agora,#evolucao{background:'+c+'2e!important;border:2px solid '+c+'!important;color:#1e293b!important}'
    +'#evolucao .circulo span{background:'+c+'!important;color:#fff!important}'
    +'#evolucao .circulo small{color:#fff!important}'
-   +'.mais{background:'+c+'!important;color:#fff!important}'
-   +'#perfis button.ativo{background:'+c+'!important;color:#fff!important;border-color:'+c+'!important}'}
+   +'.mais,.salvar{background:'+c+'!important;color:#fff!important}'
+   +'#perfis button.ativo{background:'+c+'!important;color:#fff!important;border-color:'+c+'!important}'
+   +'nav button{color:'+c+'!important}';
+  let meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=c;
+  let cv=document.createElement('canvas');cv.width=cv.height=192;let x=cv.getContext('2d');
+  x.fillStyle=c;x.beginPath();x.arc(96,96,96,0,7);x.fill();
+  x.fillStyle='#fff';x.font='900 120px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('R',96,102);
+  let link=document.querySelector('link[rel=icon]');if(!link){link=document.createElement('link');link.rel='icon';document.head.appendChild(link)}
+  link.href=cv.toDataURL('image/png')}
 function render(){aplicarTema();if(document.getElementById('corCat')&&!corCat.children.length)corCat.innerHTML=CATS.map(c=>'<option>'+c+'</option>').join('');if(document.getElementById('aQuem')&&!aQuem.children.length)aQuem.innerHTML=PERFIS.map(p=>'<label><input type="checkbox" value="'+p+'" '+(p===perfil?'checked':'')+'>'+p+'</label>').join('');
  perfis.innerHTML=PERFIS.map(p=>'<button class="'+(p===perfil?'ativo':'')+'" onclick="perfil=\''+p+'\';render()">'+p+'</button>').join('');
  document.querySelectorAll('.tela').forEach(e=>e.classList.add('hidden'));
