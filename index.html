@@ -316,9 +316,10 @@ function importarLote(){let linhas=lote.value.split('\n').map(s=>s.trim()).filte
  let sabado=new Date(domingo);sabado.setDate(domingo.getDate()+6);let diasLote=[...document.querySelectorAll('.loteDia:checked')].map(x=>+x.value);if(!diasLote.length)diasLote=[data.getDay()];let escopo=(document.getElementById('loteEscopo')||{}).value||'semana';let fimLote=escopo==='sempre'?'2099-12-31':escopo==='dia'?iso(data):iso(sabado);
  linhas.forEach(l=>{if(/^pessoa;/i.test(l))return;let c=l.split(';').map(s=>(s||'').trim().replace(/^"|"$/g,''));let hora,titulo,cat,dur,quem;if(/^\d{4}-\d{2}-\d{2}$/.test(c[1]||'')){quem=c[0];hora=c[2];titulo=c[3];cat=c[4];dur=c[5]}else{[hora,titulo,cat,dur,quem]=c}if(!hora||!titulo)return;
   let perfis=(!quem||quem.toLowerCase()==='todos')?PERFIS:quem.split(',').map(s=>s.trim());
-  perfis.forEach(pf=>{if(db.modelos.some(m=>m.perfil===pf&&m.titulo.toLowerCase()===titulo.toLowerCase()&&m.hora===hora&&m.inicio<=iso(sabado)&&(!m.fim||m.fim>=iso(domingo))))return;
+  perfis.forEach(pf=>{let ex=db.modelos.find(m=>m.perfil===pf&&m.titulo.toLowerCase()===titulo.toLowerCase()&&m.hora===hora&&m.inicio<=iso(sabado)&&(!m.fim||m.fim>=iso(domingo)));
+  if(ex){if(!ex.fim||ex.fim<fimLote)ex.fim=fimLote;diasLote.forEach(d=>{if(!ex.dias.includes(d))ex.dias.push(d)});ex.ativa=true;n++;return}
   db.modelos.push({id:Math.random().toString(36).slice(2),perfil:pf,hora:hora,titulo:titulo,cat:cat||'Família',dur:+dur||0,dias:diasLote,inicio:iso(domingo),fim:fimLote,ativa:true,alerta:'Notificação',desc:''});n++})});
- salvar();lote.value='';alert(n+' rotinas importadas para a semana de '+iso(domingo).split('-').reverse().join('/')+' a '+iso(sabado).split('-').reverse().join('/'));ir('hoje')}
+ salvar();lote.value='';alert(n+' rotinas importadas, valendo até '+(fimLote==='2099-12-31'?'para sempre':fimLote.split('-').reverse().join('/')));ir('hoje')}
 function clonarDiaAnterior(){let ontem=new Date(data);ontem.setDate(data.getDate()-1);
  let base=db.modelos.filter(m=>m.ativa&&iso(ontem)>=m.inicio&&m.dias.includes(ontem.getDay())&&(!m.fim||iso(ontem)<=m.fim));
  let n=0;base.forEach(m=>{if(db.modelos.some(x=>x.ativa&&x.perfil===m.perfil&&x.titulo===m.titulo&&x.hora===m.hora&&iso(data)>=x.inicio&&x.dias.includes(data.getDay())&&(!x.fim||iso(data)<=x.fim)))return;
