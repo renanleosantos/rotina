@@ -353,7 +353,7 @@ const PERFIS=['Renan','Talita','Enzo','Ester','Estela'];
 const CATS=['Sono','Trabalho','Estudo','Espiritual','Família','Alimentação','Higiene','Saúde'];
 const CORES={'Saúde':'#C00000','Espiritual':'#1D4ED8','Acordar':'#12B5A5','Sono':'#2B2B2B','Alimentação':'#F28C13','Oração':'#1D4ED8','Bíblia':'#1D4ED8','Igreja':'#1D4ED8','Conversar/Espiritual':'#a78bfa','Música':'#A8C614','Estudo':'#A8C614','Trabalho':'#22A85A','Casa':'#22A85A','Família':'#7B2CBF','Sair':'#7B2CBF','Diversão':'#7B2CBF','Desfrute':'#7B2CBF','Descanso':'#2B2B2B','Celular':'#7B2CBF','Leitura':'#A8C614','Brincar':'#7B2CBF','Higiene':'#12B5A5','Visita':'#7B2CBF','Conversando/Namorando':'#7B2CBF'};
 const ICONES={'Acordar':'☀️','Sono':'🌙','Alimentação':'🍴','Oração':'🙏','Bíblia':'📖','Igreja':'⛪','Conversar/Espiritual':'💬','Música':'🎻','Estudo':'🎓','Trabalho':'💻','Casa':'🏠','Família':'🏠','Espiritual':'🙏','Saúde':'❤️','Sair':'🚗','Diversão':'😊','Desfrute':'🌅','Descanso':'😴','Celular':'📱','Leitura':'📚','Brincar':'⚽','Higiene':'🚿','Visita':'🏡','Conversando/Namorando':'💑'};
-let perfil='Renan',tela='principal',filtro='todas',periodo=7,data=new Date();data.setHours(12,0,0,0);
+let perfil='Renan',tela='principal',filtro='todas',periodo=1,data=new Date();data.setHours(12,0,0,0);
 let db=null;try{db=JSON.parse(localStorage.getItem('rotina-v1')||'null')}catch(e){db=null}if(!db||!Array.isArray(db.modelos))db={modelos:[],ocorrencias:{}};if(!db.ocorrencias)db.ocorrencias={};
 const iso=d=>{let x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
 function modelo(p,h,t,c,dur,dias){return{id:Math.random().toString(36).slice(2),perfil:p,hora:h,titulo:t,cat:c,dur:dur,dias:dias||[0,1,2,3,4,5,6],inicio:'2026-12-17',ativa:true,alerta:'Notificação',desc:''}}
@@ -759,11 +759,11 @@ function importarLote(){
    else if(ex){if(ex.inicio>inicioLote)ex.inicio=inicioLote;if(!ex.fim||ex.fim<fimLote)ex.fim=fimLote;
     diasLote.forEach(d=>{if(!ex.dias.includes(d))ex.dias.push(d)});ex.ativa=true;n++}
    else{db.modelos.push(novo);n++}})});
- salvar();lote.value='';render();
+ data=new Date(inicioLote+'T12:00:00');salvar();lote.value='';render();
  if(duplicadasPendentes.length){
   document.getElementById('textoDuplicada').textContent=duplicadasPendentes.length+' rotina(s) já existem igual, mesmo nome, horário e pessoa. Ex: '+duplicadasPendentes[0].novo.hora+' '+duplicadasPendentes[0].novo.titulo+' ('+duplicadasPendentes[0].novo.perfil+'). É a mesma ou é uma nova?';
   document.getElementById('modalDuplicada').classList.remove('hidden');
- }else alert(n+' rotinas importadas, de '+inicioLote.split('-').reverse().join('/')+' até '+fimLote.split('-').reverse().join('/'));
+ }else{alert(n+' rotinas importadas, de '+inicioLote.split('-').reverse().join('/')+' até '+fimLote.split('-').reverse().join('/'));let f=document.getElementById('formNova');if(f)f.classList.remove('aberto');render();let l=document.getElementById('lista');if(l)l.scrollIntoView({behavior:'smooth'})}
 }
 function resolverDuplicada(duplicar){
  document.getElementById('modalDuplicada').classList.add('hidden');
