@@ -705,6 +705,14 @@ function ticarPeriodo(tipo,btn){
 .dias label{display:flex!important;flex-direction:column;align-items:center;gap:2px;background:#e0f5fe;color:#0369a1;border-radius:10px;padding:6px 0;font-size:11px;font-weight:800;white-space:nowrap}
 .dias label:has(input:checked){background:#38bdf8;color:#fff}
 .dias input{width:16px!important;height:16px!important;margin:0}
+#btnMais{position:static!important;display:block;margin:10px 0 2px auto!important;width:38px!important;height:38px!important;font-size:22px!important;box-shadow:none!important}
+#formNova details:first-child{border-top:0;margin-top:0;padding-top:0}
+#btnMais{background:#00B0F0 url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cpath%20d%3D%27M50%2028v44M28%2050h44%27%20stroke%3D%27white%27%20stroke-width%3D%2711%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E") center/100% no-repeat!important;color:transparent!important;border-radius:50%!important;width:42px!important;height:42px!important}
+#formNova>details>summary{display:list-item!important;visibility:visible!important;opacity:1!important;color:#334155!important}
+#detCadastro{display:block!important;visibility:visible!important}
+#btnMais{width:23px!important;height:23px!important;min-width:23px!important;min-height:23px!important;padding:0!important}
+#btnMais{transform:translateY(-56px);margin-bottom:-56px!important}
+#btnMais{transform:none!important;margin:2px 2px 0 auto!important;float:right}
 </style>
 <script>
 function clonarSemanaPassada(){let origem=new Date(data);origem.setDate(data.getDate()-7);
@@ -1106,5 +1114,54 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
   d.innerHTML='<summary>'+t+'</summary>';
   d.appendChild(sec);form.appendChild(d)})}
  mover();new MutationObserver(mover).observe(document.body,{childList:true,subtree:true})})();
+</script>
+<script>
+(function(){let prev=document.getElementById('preview'),btn=document.getElementById('btnMais'),form=document.getElementById('formNova');
+ if(!prev||!btn||!form)return;
+ let wrap=btn.parentElement;
+ prev.before(wrap);
+ if(!document.getElementById('detCadastro')){
+  let d=document.createElement('details');d.id='detCadastro';d.open=true;
+  d.innerHTML='<summary>Adicionar rotina</summary>';
+  [...form.childNodes].filter(n=>!(n.nodeType===1&&n.tagName==='DETAILS')).forEach(n=>d.appendChild(n));
+  form.prepend(d)}
+ btn.onclick=function(){let aberto=form.classList.toggle('aberto');
+  if(aberto){editandoLeve=null;
+   document.getElementById('fHora').value='';document.getElementById('fMin').value='';
+   document.getElementById('fTitulo').value='';document.getElementById('fCat').value='';
+   document.getElementById('fDe').value=iso(data);document.getElementById('fAte').value=iso(data);
+   document.querySelectorAll('#fQuem button').forEach(b=>b.classList.toggle('sel',b.dataset.pf===perfil));
+   document.getElementById('fApagar').style.display='none';
+   document.getElementById('fSalvar').textContent='Adicionar'}};
+})();
+</script>
+<script>
+(function(){let form=document.getElementById('formNova');if(!form)return;
+ let d=document.getElementById('detCadastro');
+ if(!d){d=document.createElement('details');d.id='detCadastro';
+  d.innerHTML='<summary>Adicionar rotina</summary>';
+  [...form.childNodes].filter(n=>!(n.nodeType===1&&n.tagName==='DETAILS')).forEach(n=>d.appendChild(n));
+  form.prepend(d)}
+ let s=d.querySelector('summary');
+ if(!s){s=document.createElement('summary');d.prepend(s)}
+ s.textContent='Adicionar rotina';d.open=false;
+ form.querySelectorAll(':scope>details').forEach(x=>{if(x!==d)x.open=false});
+})();
+</script>
+<script>
+(function(){let mexendo=false;
+ function garantir(){if(mexendo)return;let form=document.getElementById('formNova');if(!form)return;
+  if(document.getElementById('detCadastro'))return;
+  mexendo=true;
+  let d=document.createElement('details');d.id='detCadastro';
+  d.innerHTML='<summary>Adicionar rotina</summary>';
+  [...form.childNodes].filter(n=>!(n.nodeType===1&&n.tagName==='DETAILS')).forEach(n=>d.appendChild(n));
+  form.prepend(d);mexendo=false}
+ garantir();new MutationObserver(garantir).observe(document.body,{childList:true,subtree:true})})();
+</script>
+<script>
+(function(){function por(){let s=document.getElementById('saudacao'),b=document.getElementById('btnMais');
+ if(!s||!b||b.dataset.noTopo)return;b.dataset.noTopo='1';s.before(b)}
+ por();new MutationObserver(por).observe(document.body,{childList:true,subtree:true})})();
 </script>
 </body></html>
