@@ -485,7 +485,7 @@ function render(){aplicarTema();if(document.getElementById('corCat')&&!corCat.ch
  
  lista.innerHTML=r.map(x=>'<div class="bloco'+(x.feito?' bloco-feito':'')+'" onpointerdown="swipeInicio(event,this,\''+x.modeloId+'\')" onpointermove="swipeMove(event,this)" onpointerup="swipeFim(event,this,\''+x.modeloId+'\')" ondblclick="editar(\''+x.modeloId+'\')" style="background:'+(ehAcordar(x)?'#FFC93D':(CORES[x.cat]||'#38bdf8'))+'">'
   +'<div class="hora" onclick="editar(\''+x.modeloId+'\')">'+x.hora+'<span>'+x.dur+'min</span></div>'
-  +'<div class="meio" onclick="editar(\''+x.modeloId+'\')"><b class="'+(x.feito?'feito':'')+'">'+(ehAcordar(x)?'<img src="'+ICONE_SOL+'" style="height:14px;vertical-align:-2px;margin-right:5px">':(ICONES_IMG[x.cat]?'<img src="'+ICONES_IMG[x.cat]+'" style="height:14px;vertical-align:-2px;margin-right:5px">':''))+x.titulo+'</b><span>'+x.cat+(x.feito?' · real '+(x.minReal??x.dur)+'min':'')+(x.obs?' · '+x.obs:'')+'</span></div>'
+  +'<div class="meio" onclick="editar(\''+x.modeloId+'\')"><b class="'+(x.feito?'feito':'')+'">'+(ehAcordar(x)?'<img src="'+ICONE_SOL+'" style="height:14px;vertical-align:-2px;margin-right:5px">':(ICONES_IMG[x.cat]?'<img src="'+ICONES_IMG[x.cat]+'" style="height:14px;vertical-align:-2px;margin-right:5px">':''))+x.titulo+'</b><span>'+x.cat+(x.obs?' · '+x.obs:'')+'</span></div>'
   
   +'<input type="checkbox" '+(x.feito?'checked':'')+' onchange="confirmar(\''+x.modeloId+'\',this)"></div>').join('');
  preview.innerHTML=lista.innerHTML;let ms=db.modelos.filter(m=>m.perfil===perfil);
