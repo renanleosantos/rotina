@@ -483,7 +483,7 @@ function render(){aplicarTema();if(document.getElementById('corCat')&&!corCat.ch
  evolucao.innerHTML=cartao;
  let er=document.getElementById('evolucaoRotina');if(er)er.innerHTML='<div style="max-width:150px;margin:12px auto">'+cartao+'</div>';
  
- lista.innerHTML=r.map(x=>'<div class="bloco'+(x.feito?' bloco-feito':'')+'" onpointerdown="swipeInicio(event,this,\''+x.modeloId+'\')" onpointermove="swipeMove(event,this)" onpointerup="swipeFim(event,this,\''+x.modeloId+'\')" ondblclick="editar(\''+x.modeloId+'\')" style="background:'+(ehAcordar(x)?'#FFC93D':(CORES[x.cat]||'#38bdf8'))+'">'
+ r.sort((a,b)=>a.hora.localeCompare(b.hora));lista.innerHTML=r.map(x=>'<div class="bloco'+(x.feito?' bloco-feito':'')+'" onpointerdown="swipeInicio(event,this,\''+x.modeloId+'\')" onpointermove="swipeMove(event,this)" onpointerup="swipeFim(event,this,\''+x.modeloId+'\')" ondblclick="editar(\''+x.modeloId+'\')" style="background:'+(ehAcordar(x)?'#FFC93D':(CORES[x.cat]||'#38bdf8'))+'">'
   +'<div class="hora" onclick="editar(\''+x.modeloId+'\')">'+x.hora+'<span>'+x.dur+'min</span></div>'
   +'<div class="meio" onclick="editar(\''+x.modeloId+'\')"><b class="'+(x.feito?'feito':'')+'">'+(ehAcordar(x)?'<img src="'+ICONE_SOL+'" style="height:14px;vertical-align:-2px;margin-right:5px">':(ICONES_IMG[x.cat]?'<img src="'+ICONES_IMG[x.cat]+'" style="height:14px;vertical-align:-2px;margin-right:5px">':''))+x.titulo+'</b><span>'+x.cat+(x.obs?' · '+x.obs:'')+'</span></div>'
   
@@ -500,7 +500,7 @@ aDias.innerHTML=['DOM','SEG','TER','QUA','QUI','SEX','SAB'].map((d,i)=>'<label><
 aInicio.value=iso(new Date());
 var catSel='Sono';
 function fmtH(min){let hh=Math.floor(min/60);return hh>=100?hh+'h':hh+'h'+String(min%60).padStart(2,'0')}
-function horasCat(cat){let min=0,qtd=0;let limite,fimLimite;if(window.periodoIni&&window.periodoFim){limite=new Date(periodoIni+'T00:00');fimLimite=new Date(periodoFim+'T23:59:59')}else{limite=new Date();limite.setHours(0,0,0,0);limite.setDate(limite.getDate()-(periodo-1));fimLimite=new Date();fimLimite.setHours(23,59,59,999);db.modelos.forEach(m=>{if(m.fim){let f=new Date(m.fim+'T23:59:59');if(f>fimLimite)fimLimite=f}})}
+function horasCat(cat){let min=0,qtd=0;let limite,fimLimite;if(window.periodoIni&&window.periodoFim){limite=new Date(periodoIni+'T00:00');fimLimite=new Date(periodoFim+'T23:59:59')}else{limite=new Date(data);limite.setHours(0,0,0,0);limite.setDate(limite.getDate()-(periodo-1));fimLimite=new Date(data);fimLimite.setHours(23,59,59,999)}
 Object.keys(db.ocorrencias).forEach(k=>{let o=db.ocorrencias[k];if(!o.feito)return;let p=k.split('|');let m=db.modelos.find(x=>x.id===p[2]);if(!m||m.perfil!==perfil)return;let catM=/acordar|dormir|cochilo/i.test(m.titulo)?'Sono':m.cat;if(catM!==cat)return;let d=p[1]?new Date(p[1]+'T12:00'):null;if(d&&(d<limite||d>fimLimite))return;min+=(o.dur!=null?+o.dur:+m.dur)||0;qtd++});
 return{min:min,qtd:qtd}}
 function statsHTML(){let cats=['Sono','Família','Alimentação','Estudo','Higiene','Espiritual','Trabalho','Saúde'];
@@ -738,6 +738,7 @@ function importarLote(){
  let diasLote=[...document.querySelectorAll('.loteDia:checked')].map(x=>+x.value);
  if(!diasLote.length)diasLote=[data.getDay()];
  let escopo=(document.getElementById('loteEscopo')||{}).value||'semana';
+ if(escopo==='dia')diasLote=[data.getDay()];
  if(escopo==='data'&&(!document.getElementById('loteDataIni').value||!document.getElementById('loteDataFim').value)){alert('Coloca o DE e o ATÉ antes de importar.');return}
  let inicioLote=escopo==='data'?((document.getElementById('loteDataIni')||{}).value||iso(data)):iso(data);
  let fimLote=escopo==='data'?((document.getElementById('loteDataFim')||{}).value||iso(sabado))
@@ -753,7 +754,7 @@ function importarLote(){
   let perfis=(!quem||quem.toLowerCase()==='todos')?PERFIS:quem.split(',').map(s=>s.trim());
   perfis.forEach(pf=>{
    let novo={id:Math.random().toString(36).slice(2),perfil:pf,hora:hora,titulo:titulo,cat:cat||'Família',dur:+dur||0,dias:diasLote,inicio:inicioLote,fim:fimLote,ativa:true,alerta:'Notificação',desc:''};
-   let ex=db.modelos.find(m=>m.perfil===pf&&m.titulo.trim().toLowerCase()===titulo.trim().toLowerCase()&&m.hora===hora&&m.inicio<=fimLote&&(!m.fim||m.fim>=inicioLote));
+   let ex=(escopo==='dia'||escopo==='data')?null:db.modelos.find(m=>m.perfil===pf&&m.titulo.trim().toLowerCase()===titulo.trim().toLowerCase()&&m.hora===hora&&m.inicio<=fimLote&&(!m.fim||m.fim>=inicioLote));
    if(ex&&ex.inicio<=inicioLote&&ex.fim&&ex.fim>=fimLote&&diasLote.every(d=>ex.dias.includes(d)))duplicadasPendentes.push({novo:novo,ex:ex});
    else if(ex){if(ex.inicio>inicioLote)ex.inicio=inicioLote;if(!ex.fim||ex.fim<fimLote)ex.fim=fimLote;
     diasLote.forEach(d=>{if(!ex.dias.includes(d))ex.dias.push(d)});ex.ativa=true;n++}
@@ -1088,9 +1089,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
    let d=pp[1]?new Date(pp[1]+'T12:00'):null;
    let limite,fimLimite;
    if(window.periodoIni&&window.periodoFim){limite=new Date(periodoIni+'T00:00');fimLimite=new Date(periodoFim+'T23:59:59')}
-   else{limite=new Date();limite.setHours(0,0,0,0);limite.setDate(limite.getDate()-(periodo-1));
-    fimLimite=new Date();fimLimite.setHours(23,59,59,999);
-    db.modelos.forEach(mm=>{if(mm.fim){let f=new Date(mm.fim+'T23:59:59');if(f>fimLimite)fimLimite=f}})}
+   else{limite=new Date(data);limite.setHours(0,0,0,0);limite.setDate(limite.getDate()-(periodo-1));fimLimite=new Date(data);fimLimite.setHours(23,59,59,999)}
    if(d&&(d<limite||d>fimLimite))return;
    let nomeT=/acordar/i.test(m.titulo)?'Dormir':m.titulo;
    porTitulo[nomeT]=porTitulo[nomeT]||{min:0,qtd:0};
