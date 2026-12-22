@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotina-pwa-v135';
+const CACHE_NAME = 'rotina-pwa-v178';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
