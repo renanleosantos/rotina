@@ -323,7 +323,7 @@ function ehAcordar(x){return /acordar/i.test(x.titulo)}
 <button class="salvar" type="button" onclick="importarLote()">IMPORTAR LOTE</button></div>
 </section>
 
-<section id="tela-stats" class="tela hidden"><h2>Perfil</h2><button class="salvar" type="button" onclick="apagarTudo()" style="margin:12px 0;background:#fff;color:#C00000;border:1px solid #fecaca">🗑️ LIMPAR / APAGAR</button><button class="salvar" type="button" onclick="baixarCSV()" style="margin:12px 0;background:#E0F5FE;color:#0369a1">⬇ BAIXAR CSV</button><button class="salvar" type="button" onclick="ticarAnoInteiro(this)" style="margin:12px 0;background:#E0F5FE;color:#0369a1">✓ TICAR TUDO, ANO INTEIRO (TESTE)</button><div id="caixaApagar" class="hidden"><label>APAGAR O QUÊ?</label><select id="apagarOp"><option value="dia">Só este dia</option><option value="semana">Esta semana</option><option value="mes">Este mês</option><option value="tudo">TUDO do aplicativo</option></select><label>SE FOR TUDO, DIGITE APAGAR</label><input id="apagarConfirma" placeholder="APAGAR"><button class="salvar" type="button" style="background:#C00000" onclick="confirmarApagar()">CONFIRMAR APAGAR</button></div></section>
+<section id="tela-stats" class="tela hidden"><h2>Perfil</h2><button class="salvar" type="button" onclick="baixarCSV()" style="margin:12px 0;background:#E0F5FE;color:#0369a1">⬇ BAIXAR CSV</button><button class="salvar" type="button" onclick="ticarAnoInteiro(this)" style="margin:12px 0;background:#E0F5FE;color:#0369a1">✓ TICAR TUDO, ANO INTEIRO (TESTE)</button><button class="salvar" type="button" onclick="apagarTudo()" style="margin:12px 0;background:#fff;color:#C00000;border:1px solid #fecaca">🗑️ LIMPAR / APAGAR</button><div id="caixaApagar" class="hidden"><label>APAGAR O QUÊ?</label><select id="apagarOp"><option value="dia">Só este dia</option><option value="semana">Esta semana</option><option value="mes">Este mês</option><option value="tudo">TUDO do aplicativo</option></select><label>SE FOR TUDO, DIGITE APAGAR</label><input id="apagarConfirma" placeholder="APAGAR"><button class="salvar" type="button" style="background:#C00000" onclick="confirmarApagar()">CONFIRMAR APAGAR</button></div></section>
 </div>
 
 <div id="modal" class="modal hidden" onclick="if(event.target===this)fechar()"><div class="card" style="width:100%;max-width:440px;background:#fff">
@@ -615,7 +615,7 @@ function baixarCSV(){let pessoas=['Renan','Talita','Enzo','Ester','Estela'];let 
  let fim=new DataView(new ArrayBuffer(22));fim.setUint32(0,0x06054b50,true);fim.setUint16(8,arquivos.length,true);fim.setUint16(10,arquivos.length,true);
  fim.setUint32(12,tamCentral,true);fim.setUint32(16,offset,true);
  let blob=new Blob(partes.concat(central,[new Uint8Array(fim.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
- let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rotina-v209.xlsx';document.body.appendChild(a);a.click();a.remove();
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rotina-v210.xlsx';document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 function ticarAnoInteiro(btn){if(btn.dataset.c!=='1'){btn.dataset.c='1';btn.textContent='Confirmar? Ticar o ano inteiro de todo mundo';setTimeout(()=>{btn.dataset.c='';btn.textContent='✓ TICAR TUDO, ANO INTEIRO (TESTE)'},4000);return}
  let n=0;db.modelos.filter(m=>m.ativa).forEach(m=>{let ini=new Date(Math.max(new Date(m.inicio+'T12:00'),new Date(new Date().getFullYear(),0,1)));
@@ -1624,7 +1624,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
 })();
 </script>
 <script>
-/* v209: retangulo dentro do Adicionar rotina */
+/* v210: retangulo dentro do Adicionar rotina */
 (function(){
  function arrumar(){
   let d=document.getElementById('detCadastro'),ret=document.getElementById('retanguloAdd');
