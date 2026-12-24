@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotina-pwa-v215';
+const CACHE_NAME = 'rotina-pwa-v216';
 const ASSETS = ['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{
  e.waitUntil(caches.open(CACHE_NAME).then(c=>Promise.allSettled(ASSETS.map(a=>c.add(a)))));

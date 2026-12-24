@@ -320,7 +320,7 @@ function ehAcordar(x){return /acordar/i.test(x.titulo)}
 <div class="card"><h3>Subir em lote</h3><p>Uma rotina por linha, assim:<br>06:00;Acordar e higienizar;Acordar;15;todos<br>09:00;Faculdade;Estudo;120;Renan<br>Quem pode ser: todos, ou nomes separados por vírgula.</p>
 <textarea id="lote" rows="8" placeholder="06:00;Acordar e higienizar;Acordar;15;todos"></textarea>
 <label>REPETIR ATÉ QUANDO</label><select id="loteEscopo" onchange="document.getElementById('loteDataFimWrap').classList.toggle('hidden',this.value!=='data')"><option value="semana">Só esta semana, até domingo</option><option value="data">Até uma data</option><option value="mes">Mês todo</option><option value="dia">Só este dia</option></select><div id="loteDataFimWrap"><div style="display:flex;gap:8px"><div style="flex:1"><label>DE</label><input type="date" id="loteDataIni"></div><div style="flex:1"><label>ATÉ</label><input type="date" id="loteDataFim"></div></div></div><label>REPETE NOS DIAS</label><div class="dias"><label><input class="loteDia" type="checkbox" value="0" checked>DOM</label><label><input class="loteDia" type="checkbox" value="1" checked>SEG</label><label><input class="loteDia" type="checkbox" value="2" checked>TER</label><label><input class="loteDia" type="checkbox" value="3" checked>QUA</label><label><input class="loteDia" type="checkbox" value="4" checked>QUI</label><label><input class="loteDia" type="checkbox" value="5" checked>SEX</label><label><input class="loteDia" type="checkbox" value="6" checked>SAB</label></div>
-<button class="salvar" type="button" onclick="importarLote()">IMPORTAR LOTE</button></div>
+<button class="salvar" type="button" onclick="importarLote()">IMPORTAR LOTE</button><button class="salvar" type="button" onclick="desfazerLote()" style="margin:8px 0;background:#FFF4E0;color:#8a5a00">↩ DESFAZER ÚLTIMA IMPORTAÇÃO</button></div>
 </section>
 
 <section id="tela-stats" class="tela hidden"><h2>Perfil</h2><button class="salvar" type="button" onclick="baixarCSV()" style="margin:12px 0;background:#E0F5FE;color:#0369a1">⬇ BAIXAR CSV</button><button class="salvar" type="button" onclick="ticarAnoInteiro(this)" style="margin:12px 0;background:#E0F5FE;color:#0369a1">✓ TICAR TUDO, ANO INTEIRO (TESTE)</button><button class="salvar" type="button" onclick="apagarTudo()" style="margin:12px 0;background:#fff;color:#C00000;border:1px solid #fecaca">🗑️ LIMPAR / APAGAR</button><div id="caixaApagar" class="hidden"><label>APAGAR O QUÊ?</label><select id="apagarOp"><option value="dia">Só este dia</option><option value="semana">Esta semana</option><option value="mes">Este mês</option><option value="tudo">TUDO do aplicativo</option></select><label>SE FOR TUDO, DIGITE APAGAR</label><input id="apagarConfirma" placeholder="APAGAR"><button class="salvar" type="button" style="background:#C00000" onclick="confirmarApagar()">CONFIRMAR APAGAR</button></div></section>
@@ -361,7 +361,7 @@ if(!db){db={modelos:[],ocorrencias:{},categorias:{}};
  salvar();
 }
 Object.entries(db.categorias||{}).forEach(([n,c])=>{if(!CATS.includes(n))CATS.push(n);CORES[n]=c;ICONES[n]='⭐'});
-function limparDuplicados(){let vistos={},antes=db.modelos.length;db.modelos=db.modelos.filter(m=>{let k=[m.perfil,m.hora,m.titulo,m.cat,m.inicio,(m.dias||[]).join(',')].join('|');if(vistos[k])return false;vistos[k]=1;return true});if(db.modelos.length!==antes)salvar()}
+function limparDuplicados(){let vistos={},antes=db.modelos.length;db.modelos=db.modelos.filter(m=>{let k=[m.perfil,m.hora,m.titulo,m.cat,m.dur,m.inicio,m.fim||'',(m.dias||[]).slice().sort().join(',')].join('|');if(vistos[k])return false;vistos[k]=1;return true});if(db.modelos.length!==antes)salvar()}
 Object.entries(db.coresCat||{}).forEach(([n,c])=>CORES[n]=c);
 function salvar(){try{localStorage.setItem('rotina-v1',JSON.stringify(db))}catch(e){}}
 function setActiveNav(route){document.querySelectorAll('.nav-item').forEach(b=>{let ativo=b.dataset.route===route;b.classList.toggle('is-active',ativo);if(ativo)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
@@ -396,13 +396,19 @@ function clonarDia(){let alvo=prompt('Clonar para qual dia? (AAAA-MM-DD)',iso(ne
  let dAlvo=new Date(alvo+'T12:00:00'),copiados=0;
  PERFIS.forEach(pf=>{let antes=perfil;perfil=pf;doDia(data).forEach(x=>{db.modelos.push({id:Math.random().toString(36).slice(2),perfil:pf,hora:x.hora,titulo:x.titulo,cat:x.cat,dur:x.dur,dias:[dAlvo.getDay()],inicio:alvo,fim:alvo,ativa:true,alerta:'Notificação',desc:''});copiados++});perfil=antes});
  salvar();alert(copiados+' rotinas clonadas para '+alvo);render()}
+function desfazerLote(){let antes=null;try{antes=localStorage.getItem('rotina-antes-lote')}catch(e){}
+ if(!antes)return alert('Nada pra desfazer.');
+ if(!confirm('Voltar os dados pra antes da última importação de lote?'))return;
+ db=JSON.parse(antes);salvar();try{localStorage.removeItem('rotina-antes-lote')}catch(e){}render();alert('Importação desfeita.')}
 function importarLote(){let linhas=lote.value.split('\n').map(s=>s.trim()).filter(Boolean),n=0;
  let domingo=new Date(data);domingo.setDate(data.getDate()-data.getDay());
  let sabado=new Date(domingo);sabado.setDate(domingo.getDate()+6);let diasLote=[...document.querySelectorAll('.loteDia:checked')].map(x=>+x.value);if(!diasLote.length)diasLote=[data.getDay()];let escopo=(document.getElementById('loteEscopo')||{}).value||'semana';let inicioLote=escopo==='data'?((document.getElementById('loteDataIni')||{}).value||iso(data)):iso(data);let fimLote=escopo==='data'?((document.getElementById('loteDataFim')||{}).value||iso(sabado)):escopo==='mes'?iso(new Date(data.getFullYear(),data.getMonth()+1,0)):escopo==='dia'?iso(data):iso(sabado);
+ if(!confirm('Importar '+linhas.length+' linhas de '+inicioLote.split('-').reverse().join('/')+' até '+fimLote.split('-').reverse().join('/')+'?\nCancelar não mexe em nada.'))return;
+ try{localStorage.setItem('rotina-antes-lote',localStorage.getItem('rotina-v1')||'')}catch(e){}
  linhas.forEach(l=>{if(/^pessoa;/i.test(l))return;let c=l.split(';').map(s=>(s||'').trim().replace(/^"|"$/g,''));let hora,titulo,cat,dur,quem;if(/^\d{4}-\d{2}-\d{2}$/.test(c[1]||'')){quem=c[0];hora=c[2];titulo=c[3];cat=c[4];dur=c[5]}else{[hora,titulo,cat,dur,quem]=c}if(!hora||!titulo)return;
   let perfis=(!quem||quem.toLowerCase()==='todos')?PERFIS:quem.split(',').map(s=>s.trim());
-  perfis.forEach(pf=>{let ex=db.modelos.find(m=>m.perfil===pf&&m.titulo.trim().toLowerCase()===titulo.trim().toLowerCase()&&m.hora===hora&&m.inicio<=fimLote&&(!m.fim||m.fim>=inicioLote));
-  if(ex){if(ex.inicio>inicioLote)ex.inicio=inicioLote;if(!ex.fim||ex.fim<fimLote)ex.fim=fimLote;diasLote.forEach(d=>{if(!ex.dias.includes(d))ex.dias.push(d)});ex.ativa=true;n++;return}
+  perfis.forEach(pf=>{let ex=db.modelos.find(m=>m.perfil===pf&&m.titulo.trim().toLowerCase()===titulo.trim().toLowerCase()&&m.hora===hora&&m.inicio===inicioLote&&m.fim===fimLote);
+  if(ex){diasLote.forEach(d=>{if(!ex.dias.includes(d))ex.dias.push(d)});ex.ativa=true;n++;return}
   db.modelos.push({id:Math.random().toString(36).slice(2),perfil:pf,hora:hora,titulo:titulo.toUpperCase(),cat:cat||'Família',dur:+dur||0,dias:diasLote,inicio:inicioLote,fim:fimLote,ativa:true,alerta:'Notificação',desc:''});n++})});
  salvar();lote.value='';alert(n+' rotinas importadas, de '+inicioLote.split('-').reverse().join('/')+' até '+(fimLote.split('-').reverse().join('/')));ir('principal')}
 function clonarDiaAnterior(){let ontem=new Date(data);ontem.setDate(data.getDate()-1);
@@ -1624,7 +1630,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
 })();
 </script>
 <script>
-/* v215: retangulo dentro do Adicionar rotina */
+/* v216: retangulo dentro do Adicionar rotina */
 (function(){
  function arrumar(){
   let d=document.getElementById('detCadastro'),ret=document.getElementById('retanguloAdd');
