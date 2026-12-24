@@ -574,16 +574,16 @@ async function baixarArquivo(nome,conteudo,tipo){
  setTimeout(()=>URL.revokeObjectURL(url),4000)}
 function backup(){baixarArquivo('rotina-backup.json',JSON.stringify(db,null,2),'application/json')}
 function baixarCSV(){let pessoas=['Renan','Talita','Enzo','Ester','Estela'];let porDia={};
- let datas=db.modelos.filter(m=>m.ativa).flatMap(m=>[m.inicio,m.fim||iso(new Date())]).sort();
- if(!datas.length){alert('Nada pra exportar.');return}
- for(let x=new Date(datas[0]+'T12:00');iso(x)<=datas[datas.length-1];x.setDate(x.getDate()+1)){
+ let diaAlvo=iso(data);
+ for(let x=new Date(diaAlvo+'T12:00');iso(x)<=diaAlvo;x.setDate(x.getDate()+1)){
   let dia=iso(x);
   pessoas.forEach(pf=>{let itens={};
    db.modelos.filter(m=>m.perfil===pf&&m.ativa&&dia>=m.inicio&&m.dias.includes(x.getDay())&&(!m.fim||dia<=m.fim))
    .forEach(m=>{let o=db.ocorrencias[pf+'|'+dia+'|'+m.id];let it={...m,...(o||{})};if(it.apagada)return;
     it._peso=(o?2:0)+(m.inicio===dia&&m.fim===dia?1:0);
     let chave=it.titulo.toUpperCase()+'|'+it.cat;itens[chave]=itens[chave]||[];itens[chave].push(it)});
-   Object.values(itens).flatMap(g=>g.some(i=>i._peso>0)?g.filter(i=>i._peso>0):g).forEach(it=>{porDia[dia]=porDia[dia]||{};let k=it.hora+'|'+it.cat+'|'+it.dur;
+   Object.values(itens).flatMap(g=>{let mins=h=>+h.slice(0,2)*60+ +h.slice(3,5);
+   return g.filter(i=>i._peso>0||!g.some(j=>j._peso>0&&mins(i.hora)<mins(j.hora)+ +j.dur&&mins(j.hora)<mins(i.hora)+ +i.dur))}).forEach(it=>{porDia[dia]=porDia[dia]||{};let k=it.hora+'|'+it.cat+'|'+it.dur;
     if(!porDia[dia][k])porDia[dia][k]={hora:it.hora,cat:it.cat,dur:it.dur,t:{}};
     porDia[dia][k].t[pf]=it.titulo.toUpperCase()})})}
  let dias=Object.keys(porDia).sort();if(!dias.length){alert('Nada pra exportar.');return}
@@ -615,7 +615,7 @@ function baixarCSV(){let pessoas=['Renan','Talita','Enzo','Ester','Estela'];let 
  let fim=new DataView(new ArrayBuffer(22));fim.setUint32(0,0x06054b50,true);fim.setUint16(8,arquivos.length,true);fim.setUint16(10,arquivos.length,true);
  fim.setUint32(12,tamCentral,true);fim.setUint32(16,offset,true);
  let blob=new Blob(partes.concat(central,[new Uint8Array(fim.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
- let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rotina-v210.xlsx';document.body.appendChild(a);a.click();a.remove();
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rotina-'+diaAlvo.slice(8,10)+'-'+diaAlvo.slice(5,7)+'-'+diaAlvo.slice(0,4)+'.xlsx';document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 function ticarAnoInteiro(btn){if(btn.dataset.c!=='1'){btn.dataset.c='1';btn.textContent='Confirmar? Ticar o ano inteiro de todo mundo';setTimeout(()=>{btn.dataset.c='';btn.textContent='✓ TICAR TUDO, ANO INTEIRO (TESTE)'},4000);return}
  let n=0;db.modelos.filter(m=>m.ativa).forEach(m=>{let ini=new Date(Math.max(new Date(m.inicio+'T12:00'),new Date(new Date().getFullYear(),0,1)));
@@ -1624,7 +1624,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
 })();
 </script>
 <script>
-/* v210: retangulo dentro do Adicionar rotina */
+/* v215: retangulo dentro do Adicionar rotina */
 (function(){
  function arrumar(){
   let d=document.getElementById('detCadastro'),ret=document.getElementById('retanguloAdd');
