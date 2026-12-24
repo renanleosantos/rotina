@@ -574,11 +574,15 @@ async function baixarArquivo(nome,conteudo,tipo){
  setTimeout(()=>URL.revokeObjectURL(url),4000)}
 function backup(){baixarArquivo('rotina-backup.json',JSON.stringify(db,null,2),'application/json')}
 function baixarCSV(){let pessoas=['Renan','Talita','Enzo','Ester','Estela'];let porDia={};
- db.modelos.forEach(m=>{if(!m.ativa)return;let d=new Date(m.inicio+'T12:00');let fim=m.fim?new Date(m.fim+'T12:00'):new Date();
-  for(let x=new Date(d);x<=fim;x.setDate(x.getDate()+1)){if(!m.dias.includes(x.getDay()))continue;
-   let dia=iso(x);porDia[dia]=porDia[dia]||{};let k=m.hora+'|'+m.cat+'|'+m.dur;
-   if(!porDia[dia][k])porDia[dia][k]={hora:m.hora,cat:m.cat,dur:m.dur,t:{}};
-   porDia[dia][k].t[m.perfil]=m.titulo.toUpperCase()}});
+ let datas=db.modelos.filter(m=>m.ativa).flatMap(m=>[m.inicio,m.fim||iso(new Date())]).sort();
+ if(!datas.length){alert('Nada pra exportar.');return}
+ for(let x=new Date(datas[0]+'T12:00');iso(x)<=datas[datas.length-1];x.setDate(x.getDate()+1)){
+  let dia=iso(x);
+  pessoas.forEach(pf=>{db.modelos.filter(m=>m.perfil===pf&&m.ativa&&dia>=m.inicio&&m.dias.includes(x.getDay())&&(!m.fim||dia<=m.fim))
+   .forEach(m=>{let o=db.ocorrencias[pf+'|'+dia+'|'+m.id]||{};let it={...m,...o};if(it.apagada)return;
+    porDia[dia]=porDia[dia]||{};let k=it.hora+'|'+it.cat+'|'+it.dur;
+    if(!porDia[dia][k])porDia[dia][k]={hora:it.hora,cat:it.cat,dur:it.dur,t:{}};
+    porDia[dia][k].t[pf]=it.titulo.toUpperCase()})})}
  let dias=Object.keys(porDia).sort();if(!dias.length){alert('Nada pra exportar.');return}
  let esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
  let col=n=>String.fromCharCode(65+n);
@@ -1617,7 +1621,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
 })();
 </script>
 <script>
-/* v206: retangulo dentro do Adicionar rotina */
+/* v207: retangulo dentro do Adicionar rotina */
 (function(){
  function arrumar(){
   let d=document.getElementById('detCadastro'),ret=document.getElementById('retanguloAdd');
