@@ -573,24 +573,43 @@ async function baixarArquivo(nome,conteudo,tipo){
  a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),4000)}
 function backup(){baixarArquivo('rotina-backup.json',JSON.stringify(db,null,2),'application/json')}
-function baixarCSV(){let pessoas=['Renan','Talita','Enzo','Ester','Estela'];
- let porDia={};
+function baixarCSV(){let pessoas=['Renan','Talita','Enzo','Ester','Estela'];let porDia={};
  db.modelos.forEach(m=>{if(!m.ativa)return;let d=new Date(m.inicio+'T12:00');let fim=m.fim?new Date(m.fim+'T12:00'):new Date();
   for(let x=new Date(d);x<=fim;x.setDate(x.getDate()+1)){if(!m.dias.includes(x.getDay()))continue;
-   let dia=iso(x);porDia[dia]=porDia[dia]||{};
-   let k=m.hora+'|'+m.cat+'|'+m.dur;
+   let dia=iso(x);porDia[dia]=porDia[dia]||{};let k=m.hora+'|'+m.cat+'|'+m.dur;
    if(!porDia[dia][k])porDia[dia][k]={hora:m.hora,cat:m.cat,dur:m.dur,t:{}};
    porDia[dia][k].t[m.perfil]=m.titulo.toUpperCase()}});
- let esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
- let cel=(v,t)=>'<Cell><Data ss:Type="'+(t||'String')+'">'+esc(v)+'</Data></Cell>';
- let abas=Object.keys(porDia).sort().map(dia=>{
-  let nome=dia.slice(8,10)+dia.slice(5,7)+dia.slice(2,4);
-  let linhas=Object.values(porDia[dia]).sort((a,b)=>a.hora.localeCompare(b.hora)||a.dur-b.dur);
-  let rows='<Row>'+['HORÁRIO','RENAN','TALITA','ENZO','ESTER','ESTELA','CATEGORIA','MINUTOS'].map(c=>cel(c)).join('')+'</Row>';
-  linhas.forEach(l=>{rows+='<Row>'+cel(l.hora)+pessoas.map(p=>cel(l.t[p]||'-')).join('')+cel(l.cat.toUpperCase())+cel(l.dur,'Number')+'</Row>'});
-  return '<Worksheet ss:Name="'+nome+'"><Table>'+rows+'</Table></Worksheet>'}).join('');
- let xml='<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+abas+'</Workbook>';
- baixarArquivo('rotina.xls','\ufeff'+xml,'application/vnd.ms-excel')}
+ let dias=Object.keys(porDia).sort();if(!dias.length){alert('Nada pra exportar.');return}
+ let esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ let col=n=>String.fromCharCode(65+n);
+ let sheet=dia=>{let linhas=Object.values(porDia[dia]).sort((a,b)=>a.hora.localeCompare(b.hora)||((a.cat=='Sono'&&a.hora=='06:00'?0:1)-(b.cat=='Sono'&&b.hora=='06:00'?0:1))||a.dur-b.dur);
+  let cab=['HORÁRIO','RENAN','TALITA','ENZO','ESTER','ESTELA','CATEGORIA','MINUTOS'];
+  let rows='<row r="1">'+cab.map((c,i)=>'<c r="'+col(i)+'1" t="inlineStr"><is><t>'+esc(c)+'</t></is></c>').join('')+'</row>';
+  linhas.forEach((l,ri)=>{let r=ri+2;let vals=[l.hora].concat(pessoas.map(p=>l.t[p]||'-')).concat([l.cat.toUpperCase()]);
+   rows+='<row r="'+r+'">'+vals.map((v,i)=>'<c r="'+col(i)+r+'" t="inlineStr"><is><t>'+esc(v)+'</t></is></c>').join('')+'<c r="H'+r+'"><v>'+l.dur+'</v></c></row>'});
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rows+'</sheetData></worksheet>'};
+ let nome=dia=>dia.slice(8,10)+dia.slice(5,7)+dia.slice(2,4);
+ let arquivos=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+dias.map((d,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'],
+ ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+ ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+dias.map((d,i)=>'<sheet name="'+nome(d)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'],
+ ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+dias.map((d,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'</Relationships>']]
+ .concat(dias.map((d,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',sheet(d)]));
+ let tabela=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;tabela[n]=c>>>0}
+ let crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=tabela[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+ let enc=new TextEncoder();let partes=[];let central=[];let offset=0;
+ arquivos.forEach(a=>{let nomeB=enc.encode(a[0]);let dados=enc.encode(a[1]);let c=crc(dados);
+  let h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);
+  h.setUint32(14,c,true);h.setUint32(18,dados.length,true);h.setUint32(22,dados.length,true);h.setUint16(26,nomeB.length,true);
+  partes.push(new Uint8Array(h.buffer),nomeB,dados);
+  let ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);
+  ch.setUint32(16,c,true);ch.setUint32(20,dados.length,true);ch.setUint32(24,dados.length,true);ch.setUint16(28,nomeB.length,true);ch.setUint32(42,offset,true);
+  central.push(new Uint8Array(ch.buffer),nomeB);offset+=30+nomeB.length+dados.length});
+ let tamCentral=central.reduce((s,a)=>s+a.length,0);
+ let fim=new DataView(new ArrayBuffer(22));fim.setUint32(0,0x06054b50,true);fim.setUint16(8,arquivos.length,true);fim.setUint16(10,arquivos.length,true);
+ fim.setUint32(12,tamCentral,true);fim.setUint32(16,offset,true);
+ let blob=new Blob(partes.concat(central,[new Uint8Array(fim.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rotina.xlsx';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 function ticarAnoInteiro(btn){if(btn.dataset.c!=='1'){btn.dataset.c='1';btn.textContent='Confirmar? Ticar o ano inteiro de todo mundo';setTimeout(()=>{btn.dataset.c='';btn.textContent='✓ TICAR TUDO, ANO INTEIRO (TESTE)'},4000);return}
  let n=0;db.modelos.filter(m=>m.ativa).forEach(m=>{let ini=new Date(Math.max(new Date(m.inicio+'T12:00'),new Date(new Date().getFullYear(),0,1)));
   let fim=m.fim?new Date(m.fim+'T12:00'):new Date(new Date().getFullYear(),11,31);
@@ -1598,7 +1617,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
 })();
 </script>
 <script>
-/* v205: retangulo dentro do Adicionar rotina */
+/* v206: retangulo dentro do Adicionar rotina */
 (function(){
  function arrumar(){
   let d=document.getElementById('detCadastro'),ret=document.getElementById('retanguloAdd');
