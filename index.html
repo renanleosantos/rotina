@@ -472,7 +472,20 @@ function render(){aplicarTema();if(document.getElementById('corCat')&&!corCat.ch
  let r=doDia(data),feitos=r.filter(x=>x.feito).length;
  let now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
  let prox=r.find(x=>x.hora>=hm&&!x.feito)||r.find(x=>!x.feito);
- agora.innerHTML=prox?'<div style="display:flex;align-items:center;gap:14px"><div style="width:54px;height:54px;flex:none;border-radius:50%;background:#ffffffcc;display:grid;place-items:center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0096e6" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke="#bfe3f7"/><path d="M12 7v5l3.5 2"/></svg></div><div style="flex:1;min-width:0"><div style="color:#0096e6;font-weight:800;letter-spacing:1.5px;font-size:9px">PRÓXIMA ROTINA</div><div style="color:#0b2a5b;font-size:14px;margin:4px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden"><b>'+prox.hora+'</b> '+prox.titulo.split(' ').slice(0,3).join(' ')+'</div><div style="color:#0096e6;font-size:11px">em '+prox.dur+' minutos</div></div><div style="color:#0096e6;font-size:30px;font-weight:300">›</div></div>':'<h2>Dia concluído</h2>';
+ let planejado=r.reduce((s,x)=>s+(+x.dur||0),0);
+ let feitosMin=r.filter(x=>x.feito).reduce((s,x)=>s+(+x.dur||0),0);
+ let dif=1440-planejado;
+ let hm2=m=>Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'min';
+ let status=dif===0?'<span style="color:#16a34a;font-weight:800">Fechou 1440 ✓</span>'
+  :dif>0?'Faltam <b>'+dif+' min</b> pra fechar o dia'
+  :'<span style="color:#C00000;font-weight:800">Passou '+(-dif)+' min de 1440</span>';
+ agora.innerHTML='<div style="display:flex;align-items:center;gap:12px">'
+  +'<div style="width:54px;height:54px;flex:none;border-radius:50%;background:#ffffffcc;display:grid;place-items:center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0096e6" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke="#bfe3f7"/><path d="M12 7v5l3.5 2"/></svg></div>'
+  +'<div style="flex:1;min-width:0"><div style="color:#0096e6;font-weight:800;letter-spacing:1.5px;font-size:9px">TEMPO DO DIA</div>'
+  +'<div style="color:#0b2a5b;font-size:19px;font-weight:900;margin:2px 0">'+hm2(feitosMin)+'</div>'
+  +'<div style="height:8px;border-radius:99px;background:#ffffffaa;overflow:hidden"><div style="height:100%;width:'+(planejado?Math.min(100,feitosMin/planejado*100):0)+'%;background:#0096e6;border-radius:99px"></div></div>'
+  +'<div style="color:#33506e;font-size:11.5px;margin-top:5px">'+feitosMin+' de '+planejado+'</div>'
+  +'</div></div>';
  let pct=r.length?Math.round(feitos/r.length*100):0;let circ=2*Math.PI*58;
  let cartao='<div style="background:#fff;border-radius:28px;box-shadow:0 10px 30px #0b2a5b1a;padding:10px 6px 10px;text-align:center">'
  +'<svg width="92" height="92" viewBox="0 0 150 150"><circle cx="75" cy="75" r="58" fill="none" stroke="#e3eaf2" stroke-width="12"/>'
@@ -483,7 +496,7 @@ function render(){aplicarTema();if(document.getElementById('corCat')&&!corCat.ch
  evolucao.innerHTML=cartao;
  let er=document.getElementById('evolucaoRotina');if(er)er.innerHTML='<div style="max-width:150px;margin:12px auto">'+cartao+'</div>';
  
- r.sort((a,b)=>a.hora.localeCompare(b.hora));lista.innerHTML=r.map(x=>'<div class="bloco'+(x.feito?' bloco-feito':'')+'" onpointerdown="swipeInicio(event,this,\''+x.modeloId+'\')" onpointermove="swipeMove(event,this)" onpointerup="swipeFim(event,this,\''+x.modeloId+'\')" ondblclick="editar(\''+x.modeloId+'\')" style="background:'+(ehAcordar(x)?'#FFC93D':(CORES[x.cat]||'#38bdf8'))+'">'
+ r.sort((a,b)=>a.hora.localeCompare(b.hora));lista.innerHTML=r.map(x=>'<div class="bloco'+(x.feito?' bloco-feito':'')+'" onpointerdown="swipeInicio(event,this,\''+x.modeloId+'\')" onpointermove="swipeMove(event,this)" onpointerup="swipeFim(event,this,\''+x.modeloId+'\')" ondblclick="editar(\''+x.modeloId+'\')" style="background:'+(ehAcordar(x)?'#FFC93D':(['VISITA','MERCADO','TRAJETO','TRANSIÇÃO','PREPARO'].includes(x.titulo.trim().toUpperCase())?'#9A9A9A':(CORES[x.cat]||'#38bdf8')))+'">'
   +'<div class="hora" onclick="editar(\''+x.modeloId+'\')">'+x.hora+'<span>'+x.dur+'min</span></div>'
   +'<div class="meio" onclick="editar(\''+x.modeloId+'\')"><b class="'+(x.feito?'feito':'')+'">'+(ehAcordar(x)?'<img src="'+ICONE_SOL+'" style="height:14px;vertical-align:-2px;margin-right:5px">':(ICONES_IMG[x.cat]?'<img src="'+ICONES_IMG[x.cat]+'" style="height:14px;vertical-align:-2px;margin-right:5px">':''))+x.titulo+'</b><span>'+x.cat+(x.obs?' · '+x.obs:'')+'</span></div>'
   
@@ -560,12 +573,24 @@ async function baixarArquivo(nome,conteudo,tipo){
  a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),4000)}
 function backup(){baixarArquivo('rotina-backup.json',JSON.stringify(db,null,2),'application/json')}
-function baixarCSV(){let linhas=['pessoa;data;hora;titulo;categoria;duracao_min;feito;obs'];
- db.modelos.forEach(m=>{let d=new Date(m.inicio+'T12:00');let fim=m.fim?new Date(m.fim+'T12:00'):new Date();
+function baixarCSV(){let pessoas=['Renan','Talita','Enzo','Ester','Estela'];
+ let porDia={};
+ db.modelos.forEach(m=>{if(!m.ativa)return;let d=new Date(m.inicio+'T12:00');let fim=m.fim?new Date(m.fim+'T12:00'):new Date();
   for(let x=new Date(d);x<=fim;x.setDate(x.getDate()+1)){if(!m.dias.includes(x.getDay()))continue;
-   let o=db.ocorrencias[m.perfil+'|'+iso(x)+'|'+m.id]||{};
-   linhas.push([m.perfil,iso(x),m.hora,'"'+m.titulo.replace(/"/g,'""')+'"',m.cat,m.dur,o.feito?'sim':'nao','"'+(o.obs||'').replace(/"/g,'""')+'"'].join(';'))}});
- baixarArquivo('rotina.csv',linhas.join('\n'),'text/csv')}
+   let dia=iso(x);porDia[dia]=porDia[dia]||{};
+   let k=m.hora+'|'+m.cat+'|'+m.dur;
+   if(!porDia[dia][k])porDia[dia][k]={hora:m.hora,cat:m.cat,dur:m.dur,t:{}};
+   porDia[dia][k].t[m.perfil]=m.titulo.toUpperCase()}});
+ let esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ let cel=(v,t)=>'<Cell><Data ss:Type="'+(t||'String')+'">'+esc(v)+'</Data></Cell>';
+ let abas=Object.keys(porDia).sort().map(dia=>{
+  let nome=dia.slice(8,10)+dia.slice(5,7)+dia.slice(2,4);
+  let linhas=Object.values(porDia[dia]).sort((a,b)=>a.hora.localeCompare(b.hora)||a.dur-b.dur);
+  let rows='<Row>'+['HORÁRIO','RENAN','TALITA','ENZO','ESTER','ESTELA','CATEGORIA','MINUTOS'].map(c=>cel(c)).join('')+'</Row>';
+  linhas.forEach(l=>{rows+='<Row>'+cel(l.hora)+pessoas.map(p=>cel(l.t[p]||'-')).join('')+cel(l.cat.toUpperCase())+cel(l.dur,'Number')+'</Row>'});
+  return '<Worksheet ss:Name="'+nome+'"><Table>'+rows+'</Table></Worksheet>'}).join('');
+ let xml='<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+abas+'</Workbook>';
+ baixarArquivo('rotina.xls','\ufeff'+xml,'application/vnd.ms-excel')}
 function ticarAnoInteiro(btn){if(btn.dataset.c!=='1'){btn.dataset.c='1';btn.textContent='Confirmar? Ticar o ano inteiro de todo mundo';setTimeout(()=>{btn.dataset.c='';btn.textContent='✓ TICAR TUDO, ANO INTEIRO (TESTE)'},4000);return}
  let n=0;db.modelos.filter(m=>m.ativa).forEach(m=>{let ini=new Date(Math.max(new Date(m.inicio+'T12:00'),new Date(new Date().getFullYear(),0,1)));
   let fim=m.fim?new Date(m.fim+'T12:00'):new Date(new Date().getFullYear(),11,31);
@@ -1091,10 +1116,10 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
    if(window.periodoIni&&window.periodoFim){limite=new Date(periodoIni+'T00:00');fimLimite=new Date(periodoFim+'T23:59:59')}
    else{limite=new Date(data);limite.setHours(0,0,0,0);limite.setDate(limite.getDate()-(periodo-1));fimLimite=new Date(data);fimLimite.setHours(23,59,59,999)}
    if(d&&(d<limite||d>fimLimite))return;
-   let nomeT=/acordar|dormir/i.test(m.titulo)?'DORMIR':m.titulo.toUpperCase();
+   let titO=(o.titulo||m.titulo);let nomeT=/acordar|dormir/i.test(titO)?'DORMIR':titO.toUpperCase();
    porTitulo[nomeT]=porTitulo[nomeT]||{min:0,qtd:0};
    porTitulo[nomeT].min+=(o.dur!=null?+o.dur:+m.dur)||0;
-   porTitulo[nomeT].qtd++});
+   if(!/dormir/i.test(titO))porTitulo[nomeT].qtd++});
   let itens=Object.entries(porTitulo).sort((a,b)=>b[1].min-a[1].min);
   let totalCat=itens.reduce((a,[,r])=>a+r.min,0)||1;
   if(itens.length){s+='<div style="margin-top:10px;text-align:left">'
@@ -1162,5 +1187,431 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
 (function(){function por(){let s=document.getElementById('saudacao'),b=document.getElementById('btnMais');
  if(!s||!b||b.dataset.noTopo)return;b.dataset.noTopo='1';s.before(b)}
  por();new MutationObserver(por).observe(document.body,{childList:true,subtree:true})})();
+</script>
+<script>
+(function(){var editarAntes=editar;
+ editar=function(id){editarAntes(id);
+  let f=document.getElementById('formNova');
+  if(f&&editandoLeve){f.classList.add('aberto');
+   let d=document.getElementById('detCadastro');if(d)d.open=true;
+   let x=doDia(data).find(r=>r.modeloId===id);
+   if(x){document.getElementById('fHora').value=x.hora;
+    document.getElementById('fMin').value=x.dur||'';
+    document.getElementById('fTitulo').value=x.titulo;
+    document.getElementById('fCat').value=x.cat;
+    document.getElementById('fDe').value=iso(data);
+    document.getElementById('fAte').value=iso(data);
+    document.getElementById('fSalvar').textContent='Salvar só neste dia';
+    document.getElementById('fApagar').style.display='block';
+    f.scrollIntoView({behavior:'smooth',block:'center'})}}};
+ var salvarAntes=document.getElementById('fSalvar').onclick;
+ document.getElementById('fSalvar').onclick=function(){
+  if(editandoLeve){
+   let hora=document.getElementById('fHora').value,
+       titulo=document.getElementById('fTitulo').value.trim().toUpperCase(),
+       cat=document.getElementById('fCat').value,
+       dur=+document.getElementById('fMin').value||0;
+   if(!hora||!titulo||!cat){alert('Coloca hora, rotina e categoria.');return}
+   let k=chave(editandoLeve),o=db.ocorrencias[k]||{};
+   db.ocorrencias[k]={...o,titulo:titulo,hora:hora,dur:dur,cat:cat};
+   editandoLeve=null;document.getElementById('formNova').classList.remove('aberto');
+   salvar();render();return}
+  salvarAntes&&salvarAntes()};
+})();
+</script>
+<script>
+/* TRAVA FINAL: editar/apagar NUNCA mexe no modelo. Só na ocorrência do dia aberto. */
+(function(){
+ function gravarSoNesteDia(id,dados){
+  let k=perfil+'|'+iso(data)+'|'+id;
+  db.ocorrencias[k]={...(db.ocorrencias[k]||{}),...dados};
+  salvar();render();
+ }
+ var salvarLinhaAntes=salvarLinhaNova;
+ salvarLinhaNova=function(btn){
+  if(editandoLeve){
+   let row=btn.closest('.linhaNova');
+   let hora=row.querySelector('.nHora').value,
+       titulo=row.querySelector('.nTitulo').value.trim().toUpperCase(),
+       cat=row.querySelector('.nCat').value,
+       dur=+row.querySelector('.nMin').value||0;
+   if(!hora||!titulo||!cat){alert('Coloca hora, rotina e categoria.');return}
+   let id=editandoLeve;editandoLeve=null;
+   gravarSoNesteDia(id,{titulo:titulo,hora:hora,dur:dur,cat:cat});
+   return;
+  }
+  salvarLinhaAntes(btn);
+ };
+ apagarLinhaNova=function(btn){
+  if(editandoLeve){let id=editandoLeve;editandoLeve=null;
+   gravarSoNesteDia(id,{apagada:true});return;}
+  let row=btn.closest('.linhaNova');
+  row.querySelector('.nTitulo').value='';row.querySelector('.nMin').value='';
+ };
+ salvarEdicao=function(){
+  if(!editando)return;
+  gravarSoNesteDia(editando.modeloId,{titulo:eTitulo.value.trim().toUpperCase(),hora:eHora.value,dur:+eDur.value,cat:eCat.value});
+  fechar();
+ };
+ apagar=function(){if(editando)gravarSoNesteDia(editando.modeloId,{apagada:true});fechar();};
+ desativar=function(){if(editando)gravarSoNesteDia(editando.modeloId,{apagada:true});fechar();};
+ var fAp=document.getElementById('fApagar');
+ if(fAp){fAp.onclick=function(){
+   if(editandoLeve){let id=editandoLeve;editandoLeve=null;
+    document.getElementById('formNova').classList.remove('aberto');
+    gravarSoNesteDia(id,{apagada:true});}
+ };}
+})();
+</script>
+<script>
+/* PENTE FINO: nada apaga modelo sem confirmacao explicita. Backup diario automatico. */
+(function(){
+ window.__apagarPermitido=false;
+ let modelos=db.modelos;
+ Object.defineProperty(db,'modelos',{
+  get:function(){return modelos},
+  set:function(novo){
+   if(Array.isArray(novo)&&novo.length<modelos.length&&!window.__apagarPermitido){
+    
+    return;
+   }
+   modelos=novo;
+  }
+ });
+ var apagarSempreAntes=apagarParaSempre;
+ apagarParaSempre=function(btn){
+  if(btn&&btn.dataset.confirmando!=='1'){apagarSempreAntes(btn);return;}
+  window.__apagarPermitido=true;
+  try{apagarSempreAntes(btn)}finally{window.__apagarPermitido=false}
+ };
+ var salvarAntes=salvar;
+ salvar=function(){
+  try{
+   let hoje=iso(new Date()),k='rotina-backup-'+hoje;
+   if(!localStorage.getItem(k)){
+    let atual=localStorage.getItem('rotina-v1');
+    if(atual)localStorage.setItem(k,atual);
+    Object.keys(localStorage).filter(x=>x.startsWith('rotina-backup-')).sort().slice(0,-7)
+     .forEach(x=>localStorage.removeItem(x));
+   }
+  }catch(e){}
+  salvarAntes();
+ };
+})();
+</script>
+<script>
+(function(){var antes=apagarTudo;apagarTudo=function(){
+ window.__apagarPermitido=true;try{antes()}finally{window.__apagarPermitido=false}};})();
+</script>
+<script>
+/* EDITAR NO PROPRIO CARTAO: clicou, edita ali, sem abrir tela. Vale pra dia passado tambem. */
+(function(){
+ editar=function(id){
+  let x=doDia(data).find(r=>r.modeloId===id);if(!x)return;
+  let ev=window.event, bloco=ev&&ev.currentTarget?ev.currentTarget.closest('.bloco'):null;
+  if(!bloco)bloco=document.querySelector('#lista .bloco .meio[onclick*="'+id+'"]');
+  if(bloco&&bloco.classList.contains('meio'))bloco=bloco.closest('.bloco');
+  if(!bloco)return;
+  if(bloco.querySelector('.edInline'))return;
+  editandoLeve=null;
+  let horaEl=bloco.querySelector('.hora'),meioEl=bloco.querySelector('.meio');
+  let cats=['Sono','Família','Alimentação','Estudo','Higiene','Espiritual','Trabalho','Saúde'];
+  bloco.style.display='flex';bloco.style.alignItems='center';bloco.style.gap='4px';bloco.style.flexWrap='nowrap';
+  let chk=bloco.querySelector('input[type=checkbox]');if(chk)chk.style.display='none';
+  horaEl.style.display='contents';meioEl.style.display='contents';
+  horaEl.innerHTML='<input class="edInline edHora" type="time" value="'+x.hora+'" style="width:74px;flex:none;border:0;border-radius:8px;padding:4px 2px;font-weight:800;font-size:13px">'
+   +'<input class="edInline edDur" type="number" value="'+(x.dur||0)+'" style="width:40px;flex:none;border:0;border-radius:8px;padding:4px 2px;font-size:13px">';
+  meioEl.innerHTML='<input class="edInline edTitulo" value="'+x.titulo.replace(/"/g,'&quot;')+'" style="flex:1;min-width:0;border:0;border-radius:8px;padding:5px 4px;font-weight:800;font-size:13px;text-transform:uppercase">'
+   +'<select class="edInline edCat" style="width:74px;flex:none;border:0;border-radius:8px;padding:4px 2px;font-size:12px">'
+   +cats.map(c=>'<option'+(c===x.cat?' selected':'')+'>'+c+'</option>').join('')
+   +'</select><button type="button" class="edOk" style="flex:none;border:0;border-radius:999px;background:#00B0F0;color:#fff;font-weight:900;padding:5px 10px">OK</button>';
+  bloco.querySelectorAll('.edInline,.edOk').forEach(el=>{
+   el.addEventListener('pointerdown',e=>e.stopPropagation());
+   el.addEventListener('click',e=>e.stopPropagation());
+   el.addEventListener('dblclick',e=>e.stopPropagation());
+  });
+  function gravar(){
+   let hora=bloco.querySelector('.edHora').value,
+       titulo=bloco.querySelector('.edTitulo').value.trim().toUpperCase(),
+       cat=bloco.querySelector('.edCat').value,
+       dur=+bloco.querySelector('.edDur').value||0;
+   if(!hora||!titulo){render();return;}
+   let k=perfil+'|'+iso(data)+'|'+id;
+   db.ocorrencias[k]={...(db.ocorrencias[k]||{}),titulo:titulo,hora:hora,dur:dur,cat:cat};
+   salvar();render();
+  }
+  bloco.querySelector('.edOk').onclick=function(e){e.stopPropagation();gravar();};
+  bloco.querySelectorAll('.edInline').forEach(el=>{
+   el.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();gravar();}
+    if(e.key==='Escape'){render();}
+   });
+  });
+  let t=bloco.querySelector('.edTitulo');t.focus();t.select();
+ };
+})();
+</script>
+<script>
+/* ===== BLINDAGEM v198: dados, escopos, backup, erros visiveis ===== */
+(function(){
+ // JSON corrompido: preserva o bruto e avisa, nao apaga em silencio
+ try{let raw=localStorage.getItem('rotina-v1');
+  if(raw){JSON.parse(raw);}
+ }catch(e){
+  try{localStorage.setItem('rotina-corrompido-'+Date.now(),localStorage.getItem('rotina-v1')||'')}catch(_){}
+  setTimeout(()=>alert('Os dados salvos estavam corrompidos. Guardei uma cópia bruta (rotina-corrompido) e o app abriu vazio. Importe um backup JSON no Perfil.'),400);
+ }
+ // salvar com erro visivel (quota etc.)
+ var salvarAnterior=salvar;
+ salvar=function(){
+  try{salvarAnterior();
+   // confere se gravou mesmo
+   let gravado=localStorage.getItem('rotina-v1');
+   if(!gravado||gravado.length<2)throw new Error('vazio');
+  }catch(e){
+   alert('Não consegui salvar: armazenamento cheio ou bloqueado. Exporte o backup JSON no Perfil e libere espaço.');
+  }
+ };
+ // clonar dia anterior: copia profunda (dias nao compartilhado), sem duplicar
+ clonarDiaAnterior=function(){
+  let ontem=new Date(data);ontem.setDate(data.getDate()-1);
+  let base=db.modelos.filter(m=>m.ativa&&iso(ontem)>=m.inicio&&m.dias.includes(ontem.getDay())&&(!m.fim||iso(ontem)<=m.fim));
+  let n=0;
+  base.forEach(m=>{
+   let o=db.ocorrencias[m.perfil+'|'+iso(ontem)+'|'+m.id]||{};
+   if(o.apagada)return;
+   let titulo=(o.titulo||m.titulo),hora=(o.hora||m.hora);
+   if(db.modelos.some(x=>x.ativa&&x.perfil===m.perfil&&x.titulo===titulo&&x.hora===hora&&iso(data)>=x.inicio&&x.dias.includes(data.getDay())&&(!x.fim||iso(data)<=x.fim)))return;
+   db.modelos.push({...m,dias:[data.getDay()],id:Math.random().toString(36).slice(2),
+    titulo:titulo,hora:hora,dur:(o.dur!=null?o.dur:m.dur),cat:(o.cat||m.cat),
+    inicio:iso(data),fim:iso(data)});
+   n++;
+  });
+  salvar();render();
+  alert(n?n+' rotinas clonadas do dia anterior':'Nada novo para clonar, já está igual.');
+ };
+ // ticar tudo com desfazer (pilha ja existe via salvar)
+ // ===== Exportar / Importar JSON no Perfil =====
+ function montarBackup(){
+  if(document.getElementById('backupBox'))return;
+  let alvo=[...document.querySelectorAll('details,section,div')].find(el=>el.querySelector&&el.querySelector('summary,h3')&&/perfil/i.test(el.querySelector('summary,h3').textContent||''));
+  let box=document.createElement('div');box.id='backupBox';
+  box.style.cssText='margin-top:12px;border-top:1px solid #eef2f7;padding-top:10px';
+  box.innerHTML='<b style="font-size:14px;color:#334155">Backup</b>'
+   +'<div style="display:flex;gap:6px;margin-top:8px">'
+   +'<button type="button" id="btnExportar" style="flex:1;border:0;border-radius:999px;background:#00B0F0;color:#fff;font-weight:800;padding:10px">Exportar JSON</button>'
+   +'<button type="button" id="btnImportar" style="flex:1;border:0;border-radius:999px;background:#E0F5FE;color:#0369a1;font-weight:800;padding:10px">Importar JSON</button></div>'
+   +'<input type="file" id="arqImportar" accept=".json,application/json" style="display:none">';
+  (alvo||document.getElementById('tela-principal')||document.body).appendChild(box);
+  document.getElementById('btnExportar').onclick=function(){
+   let payload={app:'Rotina',versao:1,exportadoEm:new Date().toISOString(),db:db};
+   let a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+   a.download='rotina-backup-'+iso(new Date())+'.json';a.click();
+   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  };
+  let arq=document.getElementById('arqImportar');
+  document.getElementById('btnImportar').onclick=()=>arq.click();
+  arq.onchange=function(){
+   let f=arq.files[0];if(!f)return;
+   f.text().then(txt=>{
+    let obj;try{obj=JSON.parse(txt)}catch(e){alert('Arquivo inválido: não é JSON.');return;}
+    let novo=obj&&obj.db?obj.db:obj;
+    let ok=novo&&Array.isArray(novo.modelos)&&novo.ocorrencias&&typeof novo.ocorrencias==='object'
+      &&novo.modelos.every(m=>m&&m.id&&m.perfil&&m.hora&&m.titulo&&Array.isArray(m.dias));
+    if(!ok){alert('Arquivo inválido: não parece um backup do Rotina. Nada foi alterado.');return;}
+    let previa='Prévia do backup:\n'+novo.modelos.length+' rotinas cadastradas\n'
+      +Object.keys(novo.ocorrencias).length+' registros de dias\n'
+      +(obj.exportadoEm?'Exportado em '+new Date(obj.exportadoEm).toLocaleString('pt-BR')+'\n':'')
+      +'\nIsso substitui os dados atuais. Continuar?';
+    if(!confirm(previa))return;
+    try{localStorage.setItem('rotina-backup-antes-importar',localStorage.getItem('rotina-v1')||'')}catch(e){}
+    window.__apagarPermitido=true;
+    db={modelos:novo.modelos,ocorrencias:novo.ocorrencias,categorias:novo.categorias||{},coresCat:novo.coresCat||{}};
+    window.__apagarPermitido=false;
+    salvar();render();alert('Backup importado.');
+   });
+   arq.value='';
+  };
+ }
+ montarBackup();setTimeout(montarBackup,800);
+ // ===== Escopos na edicao inline: so este dia / deste dia em diante / serie =====
+ var editarAnterior=editar;
+ editar=function(id){
+  editarAnterior(id);
+  let bloco=document.querySelector('#lista .bloco .edOk');
+  bloco=bloco?bloco.closest('.bloco'):null;
+  if(!bloco||bloco.querySelector('.edEscopo'))return;
+  let sel=document.createElement('select');
+  sel.className='edInline edEscopo';
+  sel.title='Aplicar onde';
+  sel.style.cssText='width:64px;flex:none;border:0;border-radius:8px;padding:4px 2px;font-size:11px;font-weight:700';
+  sel.innerHTML='<option value="dia">Só este dia</option><option value="diante">Deste dia em diante</option><option value="serie">Série completa</option>';
+  let ok=bloco.querySelector('.edOk');
+  bloco.insertBefore(sel,ok);
+  let lixo=document.createElement('button');
+  lixo.type='button';lixo.textContent='🗑';lixo.title='Excluir';
+  lixo.style.cssText='flex:none;border:0;border-radius:999px;background:#fee2e2;padding:5px 8px';
+  bloco.insertBefore(lixo,ok);
+  [sel,lixo].forEach(el=>{el.addEventListener('pointerdown',e=>e.stopPropagation());el.addEventListener('click',e=>e.stopPropagation());});
+  lixo.onclick=function(e){
+   e.stopPropagation();
+   let op=prompt('Excluir onde?\n1 = Só este dia\n2 = Deste dia em diante\n3 = Série completa');
+   if(!op)return;
+   let m=db.modelos.find(x=>x.id===id);
+   if(op==='1'){
+    let k=perfil+'|'+iso(data)+'|'+id;
+    db.ocorrencias[k]={...(db.ocorrencias[k]||{}),apagada:true};
+   }else if(op==='2'&&m){
+    if(m.inicio<iso(data)){let ontem=new Date(data);ontem.setDate(ontem.getDate()-1);m.fim=iso(ontem);}
+    else{window.__apagarPermitido=true;db.modelos=db.modelos.filter(x=>x.id!==id);window.__apagarPermitido=false;}
+   }else if(op==='3'){
+    if(!confirm('Excluir a série completa, todos os dias?'))return;
+    window.__apagarPermitido=true;db.modelos=db.modelos.filter(x=>x.id!==id);window.__apagarPermitido=false;
+   }else return;
+   salvar();render();
+  };
+  ok.onclick=function(e){
+   e.stopPropagation();
+   let hora=bloco.querySelector('.edHora').value,
+       titulo=bloco.querySelector('.edTitulo').value.trim().toUpperCase(),
+       cat=bloco.querySelector('.edCat').value,
+       dur=+bloco.querySelector('.edDur').value||0,
+       escopo=sel.value;
+   if(!hora||!titulo){render();return;}
+   let m=db.modelos.find(x=>x.id===id);
+   if(escopo==='dia'||!m){
+    let k=perfil+'|'+iso(data)+'|'+id;
+    db.ocorrencias[k]={...(db.ocorrencias[k]||{}),titulo:titulo,hora:hora,dur:dur,cat:cat};
+   }else if(escopo==='serie'){
+    if(!confirm('Aplicar na série completa, inclusive dias passados?'))return;
+    m.titulo=titulo;m.hora=hora;m.dur=dur;m.cat=cat;
+   }else{ // deste dia em diante: passado intocado
+    if(m.inicio<iso(data)){
+     let ontem=new Date(data);ontem.setDate(ontem.getDate()-1);
+     let fimAntigo=m.fim;
+     db.modelos.push({...m,dias:[...m.dias],id:Math.random().toString(36).slice(2),
+      titulo:titulo,hora:hora,dur:dur,cat:cat,inicio:iso(data),fim:fimAntigo});
+     m.fim=iso(ontem);
+    }else{m.titulo=titulo;m.hora=hora;m.dur=dur;m.cat=cat;}
+    let k=perfil+'|'+iso(data)+'|'+id;
+    if(db.ocorrencias[k]){delete db.ocorrencias[k].titulo;delete db.ocorrencias[k].hora;delete db.ocorrencias[k].dur;delete db.ocorrencias[k].cat;}
+   }
+   salvar();render();
+  };
+ };
+})();
+</script>
+<style>
+.bloco[style*="border:2px solid"] .hora,.bloco[style*="border:2px solid"] .hora span,
+.bloco[style*="border:2px solid"] .meio b,.bloco[style*="border:2px solid"] .meio span{color:#4B5563!important}
+.bloco[style*="border:2px solid"] .meio img{filter:brightness(0);opacity:.55}
+.bloco[style*="border:2px solid"] input[type=checkbox]{border-color:#C7CDD6!important}
+</style>
+<script>
+/* ===== MODO CRIADOR v203: adicionar em retangulo + historico ===== */
+(function(){
+ window.registrarHistorico=function(txt){
+  db.historico=db.historico||[];
+  db.historico.unshift({quando:new Date().toISOString(),txt:txt});
+  db.historico=db.historico.slice(0,100);
+ };
+ function toastDesfazerAgora(msg){
+  let t=document.getElementById('toastDesfazer');if(!t)return;
+  t.innerHTML='<span>'+msg+'</span><button type="button" onclick="desfazer();document.getElementById(\'toastDesfazer\').style.display=\'none\'">Desfazer</button>';
+  t.style.display='flex';
+  clearTimeout(window.__toastT);
+  window.__toastT=setTimeout(()=>t.style.display='none',6000);
+ }
+ window.toastDesfazerAgora=toastDesfazerAgora;
+ // historico no Perfil
+ function montarHistorico(){
+  if(document.getElementById('historicoBox'))return;
+  let alvo=document.getElementById('backupBox');
+  if(!alvo)return;
+  let box=document.createElement('div');box.id='historicoBox';
+  box.style.cssText='margin-top:12px;border-top:1px solid #eef2f7;padding-top:10px';
+  box.innerHTML='<b style="font-size:14px;color:#334155">Histórico do que foi mexido</b><div id="historicoLista" style="font-size:12.5px;color:#475569;margin-top:6px"></div>';
+  alvo.after(box);
+ }
+ var renderAntes=render;
+ render=function(){renderAntes();montarHistorico();
+  let el=document.getElementById('historicoLista');
+  if(el){let hs=(db.historico||[]).slice(0,30);
+   el.innerHTML=hs.length?hs.map(x=>'<div style="padding:4px 0;border-top:1px solid #f1f5f9">'
+    +new Date(x.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
+    +' · '+x.txt+'</div>').join(''):'Nada mexido ainda.';}
+ };
+ // retangulo de adicionar: hora min rotina categoria numa linha
+ let form=document.getElementById('formNova');
+ if(form&&!document.getElementById('retanguloAdd')){
+  let ret=document.createElement('div');ret.id='retanguloAdd';
+  ret.style.cssText='display:flex;gap:4px;align-items:center;background:#E0F5FE;border-radius:14px;padding:8px 6px';
+  let fHora=document.getElementById('fHora'),fMin=document.getElementById('fMin'),
+      fTitulo=document.getElementById('fTitulo'),fCat=document.getElementById('fCat');
+  fHora.style.cssText='width:74px;flex:none;border:0;border-radius:8px;padding:5px 2px;font-weight:800;font-size:13px';
+  fMin.style.cssText='width:44px;flex:none;border:0;border-radius:8px;padding:5px 2px;font-size:13px';
+  fTitulo.style.cssText='flex:1;min-width:0;border:0;border-radius:8px;padding:5px 4px;font-weight:800;font-size:13px;text-transform:uppercase';
+  fCat.style.cssText='width:82px;flex:none;border:0;border-radius:8px;padding:5px 2px;font-size:12px';
+  [fHora,fMin,fTitulo,fCat].forEach(el=>ret.appendChild(el));
+  form.prepend(ret);
+  let previa=document.createElement('div');previa.id='previaAdd';
+  previa.style.cssText='font-size:12px;color:#0369a1;margin-top:6px;min-height:16px';
+  form.appendChild(previa);
+  function atualizarPrevia(){
+   let quem=[...document.querySelectorAll('#fQuem button.sel')].map(b=>b.dataset.pf);
+   let de=document.getElementById('fDe').value,ate=document.getElementById('fAte').value;
+   previa.textContent=(fTitulo.value.trim()||'Rotina')+' · '+(fMin.value||0)+'min · '
+    +(quem.length?quem.join(', '):'ninguém marcado')+' · '
+    +(de===ate?'só '+de.split('-').reverse().join('/'):'de '+de.split('-').reverse().join('/')+' até '+ate.split('-').reverse().join('/'));
+  }
+  form.addEventListener('input',atualizarPrevia);
+  form.addEventListener('click',()=>setTimeout(atualizarPrevia,0));
+  // salvar pela mesma porta: valida, periodo fechado, nao mexe fora dele
+  var fSalvarAntes=document.getElementById('fSalvar').onclick;
+  document.getElementById('fSalvar').onclick=function(){
+   if(editandoLeve){fSalvarAntes&&fSalvarAntes();return;}
+   let hora=fHora.value,titulo=fTitulo.value.trim().toUpperCase(),
+       cat=fCat.value,dur=+fMin.value||0,
+       de=document.getElementById('fDe').value||iso(data),
+       ate=document.getElementById('fAte').value||de;
+   let quem=[...document.querySelectorAll('#fQuem button.sel')].map(b=>b.dataset.pf);
+   if(!hora||!titulo||!cat){alert('Coloca hora, rotina e categoria.');return;}
+   if(!quem.length){alert('Marca pelo menos uma pessoa.');return;}
+   if(ate<de){alert('O até está antes do de.');return;}
+   quem.forEach(pf=>db.modelos.push({id:Math.random().toString(36).slice(2),perfil:pf,
+    hora:hora,titulo:titulo,cat:cat,dur:dur,dias:[0,1,2,3,4,5,6],
+    inicio:de,fim:ate,ativa:true,alerta:'Notificação',desc:''}));
+   registrarHistorico('Adicionou '+titulo+' '+hora+' '+dur+'min para '+quem.join(', ')
+    +(de===ate?' só em '+de.split('-').reverse().join('/'):' de '+de.split('-').reverse().join('/')+' até '+ate.split('-').reverse().join('/')));
+   salvar();form.classList.remove('aberto');render();
+   toastDesfazerAgora('Adicionado');
+  };
+ }
+ var clonarAntes=clonarDiaAnterior;
+ clonarDiaAnterior=function(){clonarAntes();
+  registrarHistorico('Clonou o dia anterior para '+iso(data).split('-').reverse().join('/'));salvar();};
+ var ticarAntes=ticarTudo;
+ ticarTudo=function(){ticarAntes();
+  registrarHistorico('Ticou tudo de '+perfil+' em '+iso(data).split('-').reverse().join('/'));
+  salvar();toastDesfazerAgora('Tudo ticado');};
+})();
+</script>
+<script>
+/* v205: retangulo dentro do Adicionar rotina */
+(function(){
+ function arrumar(){
+  let d=document.getElementById('detCadastro'),ret=document.getElementById('retanguloAdd');
+  if(!d||!ret)return;
+  if(ret.parentElement!==d){
+   let s=d.querySelector('summary');
+   s.after(ret);
+  }
+  let previa=document.getElementById('previaAdd');
+  if(previa&&previa.parentElement!==d)d.appendChild(previa);
+ }
+ arrumar();setTimeout(arrumar,300);setTimeout(arrumar,1000);
+ new MutationObserver(arrumar).observe(document.body,{childList:true,subtree:true});
+})();
 </script>
 </body></html>
