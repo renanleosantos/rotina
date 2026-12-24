@@ -363,7 +363,12 @@ if(!db){db={modelos:[],ocorrencias:{},categorias:{}};
 Object.entries(db.categorias||{}).forEach(([n,c])=>{if(!CATS.includes(n))CATS.push(n);CORES[n]=c;ICONES[n]='⭐'});
 function limparDuplicados(){let vistos={},antes=db.modelos.length;db.modelos=db.modelos.filter(m=>{let k=[m.perfil,m.hora,m.titulo,m.cat,m.dur,m.inicio,m.fim||'',(m.dias||[]).slice().sort().join(',')].join('|');if(vistos[k])return false;vistos[k]=1;return true});if(db.modelos.length!==antes)salvar()}
 Object.entries(db.coresCat||{}).forEach(([n,c])=>CORES[n]=c);
-function salvar(){try{localStorage.setItem('rotina-v1',JSON.stringify(db))}catch(e){}}
+function salvar(){let txt=JSON.stringify(db);
+ try{localStorage.setItem('rotina-v1',txt);if(localStorage.getItem('rotina-v1')===txt)return;throw 0}catch(e){}
+ // armazenamento cheio: apaga backups velhos (nunca os dados) e tenta de novo
+ try{Object.keys(localStorage).filter(k=>k.startsWith('rotina-backup-')||k.startsWith('rotina-corrompido-')).sort().forEach(k=>localStorage.removeItem(k));
+ localStorage.setItem('rotina-v1',txt);if(localStorage.getItem('rotina-v1')===txt)return;throw 0}catch(e){}
+ if(!window.__avisouSalvar){window.__avisouSalvar=1;alert('ATENÇÃO: não consegui gravar no celular (armazenamento cheio). O que você vê na tela NÃO está salvo e some ao atualizar. Exporte o backup JSON no Perfil agora.')}}
 function setActiveNav(route){document.querySelectorAll('.nav-item').forEach(b=>{let ativo=b.dataset.route===route;b.classList.toggle('is-active',ativo);if(ativo)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 function ir(t){tela=t;setActiveNav(t);render();scrollTo(0,0)}
 function mudarDia(n){data.setDate(data.getDate()+n);render()}
@@ -532,7 +537,7 @@ const ICONES_IMG={"Sono": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFkAAAB
 var pagTodas=0;
 const MAPA_CAT={'Acordar':'Sono','Descanso':'Sono','Oração':'Espiritual','Bíblia':'Espiritual','Igreja':'Espiritual','Conversar/Espiritual':'Espiritual','Música':'Estudo','Leitura':'Estudo','Casa':'Família','Sair':'Família','Diversão':'Família','Desfrute':'Família','Brincar':'Família','Visita':'Família','Conversando/Namorando':'Família','Celular':'Estudo'};
 db.modelos.forEach(m=>{if(MAPA_CAT[m.cat])m.cat=MAPA_CAT[m.cat]});salvar();
-limparDuplicados();ir('principal');
+ir('principal');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script><script>
 (function(){
@@ -1630,7 +1635,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
 })();
 </script>
 <script>
-/* v216: retangulo dentro do Adicionar rotina */
+/* v217: retangulo dentro do Adicionar rotina */
 (function(){
  function arrumar(){
   let d=document.getElementById('detCadastro'),ret=document.getElementById('retanguloAdd');
