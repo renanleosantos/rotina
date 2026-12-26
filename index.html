@@ -392,9 +392,11 @@ function salvarEdicao(){
 function desativar(){db.modelos.find(x=>x.id===editando.modeloId).ativa=false;salvar();fechar();render()}
 function apagar(){db.ocorrencias[chave(editando.modeloId)]={apagada:true};salvar();fechar();render()}
 let swipeX=null;
-function swipeInicio(e,el,id){if(e.target.closest('input,button'))return;swipeX=e.clientX;el.style.transition='none'}
+function swipeInicio(e,el,id){if(e.target.closest('input,button'))return;document.querySelectorAll('.bloco').forEach(b=>{if(b!==el)b.style.transform=''});swipeX=e.clientX;el.style.transition='none'}
 function swipeMove(e,el){if(swipeX===null)return;let dx=e.clientX-swipeX;if(dx<0)el.style.transform='translateX('+Math.max(dx,-130)+'px)'}
-function swipeFim(e,el,id){if(swipeX===null)return;let dx=e.clientX-swipeX;swipeX=null;el.style.transition='transform .18s';el.style.transform='';if(dx<-70){mostrarDesfazer();db.ocorrencias[chave(id)]={apagada:true};salvar();render()}}
+function swipeFim(e,el,id){if(swipeX===null)return;let dx=e.clientX-swipeX;swipeX=null;el.style.transition='transform .22s cubic-bezier(.2,.8,.25,1)';
+ el.style.transform=dx<-50?'translateX(-76px)':''}
+function excluirSwipe(e,id){e.stopPropagation();mostrarDesfazer();db.ocorrencias[chave(id)]={apagada:true};salvar();render()}
 function apagarParaSempre(){if(!confirm('Apagar esta rotina de todos os dias, para sempre?'))return;db.modelos=db.modelos.filter(m=>m.id!==editando.modeloId);salvar();fechar();render()}
 function mudarCorCategoria(){db.coresCat=db.coresCat||{};db.coresCat[corCat.value]=corNova.value;CORES[corCat.value]=corNova.value;salvar();render();alert('Cor de '+corCat.value+' mudada para todos')}
 function clonarDia(){let alvo=prompt('Clonar para qual dia? (AAAA-MM-DD)',iso(new Date(data.getTime()+7*864e5)));if(!alvo)return;
@@ -507,11 +509,11 @@ function render(){aplicarTema();if(document.getElementById('corCat')&&!corCat.ch
  evolucao.innerHTML=cartao;
  let er=document.getElementById('evolucaoRotina');if(er)er.innerHTML='<div style="max-width:150px;margin:12px auto">'+cartao+'</div>';
  
- r.sort((a,b)=>a.hora.localeCompare(b.hora));lista.innerHTML=r.map(x=>'<div class="bloco'+(x.feito?' bloco-feito':'')+'" onpointerdown="swipeInicio(event,this,\''+x.modeloId+'\')" onpointermove="swipeMove(event,this)" onpointerup="swipeFim(event,this,\''+x.modeloId+'\')" ondblclick="editar(\''+x.modeloId+'\')" style="background:'+(ehAcordar(x)?'#FFC93D':(['VISITA','MERCADO','TRAJETO','TRANSIÇÃO','PREPARO'].includes(x.titulo.trim().toUpperCase())?'#9A9A9A':(CORES[x.cat]||'#38bdf8')))+'">'
+ r.sort((a,b)=>a.hora.localeCompare(b.hora));lista.innerHTML=r.map(x=>'<div class="swipe-wrap"><button class="lixeira" onclick="excluirSwipe(event,\''+x.modeloId+'\')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button><div class="bloco'+(x.feito?' bloco-feito':'')+'" onpointerdown="swipeInicio(event,this,\''+x.modeloId+'\')" onpointermove="swipeMove(event,this)" onpointerup="swipeFim(event,this,\''+x.modeloId+'\')" ondblclick="editar(\''+x.modeloId+'\')" style="background:'+(ehAcordar(x)?'#FFC93D':(['VISITA','MERCADO','TRAJETO','TRANSIÇÃO','PREPARO'].includes(x.titulo.trim().toUpperCase())?'#9A9A9A':(CORES[x.cat]||'#38bdf8')))+'">'
   +'<div class="hora" onclick="editar(\''+x.modeloId+'\')">'+x.hora+'<span>'+x.dur+'min</span></div>'
   +'<div class="meio" onclick="editar(\''+x.modeloId+'\')"><b class="'+(x.feito?'feito':'')+'">'+(ehAcordar(x)?'<img src="'+ICONE_SOL+'" style="height:14px;vertical-align:-2px;margin-right:5px">':(ICONES_IMG[x.cat]?'<img src="'+ICONES_IMG[x.cat]+'" style="height:14px;vertical-align:-2px;margin-right:5px">':''))+x.titulo+'</b><span>'+x.cat+(x.obs?' · '+x.obs:'')+'</span></div>'
   
-  +'<input type="checkbox" '+(x.feito?'checked':'')+' onchange="confirmar(\''+x.modeloId+'\',this)"></div>').join('');
+  +'<input type="checkbox" '+(x.feito?'checked':'')+' onchange="confirmar(\''+x.modeloId+'\',this)"></div></div>').join('');
  preview.innerHTML=lista.innerHTML;let ms=db.modelos.filter(m=>m.perfil===perfil);
  if(filtro==='desativadas')ms=ms.filter(m=>!m.ativa);
  else if(filtro==='futuras')ms=ms.filter(m=>m.ativa);
@@ -525,7 +527,7 @@ aInicio.value=iso(new Date());
 var catSel='Sono';
 function fmtH(min){let hh=Math.floor(min/60);return hh>=100?hh+'h':hh+'h'+String(min%60).padStart(2,'0')}
 function horasCat(cat){let min=0,qtd=0;let limite,fimLimite;if(window.periodoIni&&window.periodoFim){limite=new Date(periodoIni+'T00:00');fimLimite=new Date(periodoFim+'T23:59:59')}else{limite=new Date(data);limite.setHours(0,0,0,0);limite.setDate(limite.getDate()-(periodo-1));fimLimite=new Date(data);fimLimite.setHours(23,59,59,999)}
-Object.keys(db.ocorrencias).forEach(k=>{let o=db.ocorrencias[k];if(!o.feito)return;let p=k.split('|');let m=db.modelos.find(x=>x.id===p[2]);if(!m||m.perfil!==perfil)return;let catM=/acordar|dormir|cochilo/i.test(m.titulo)?'Sono':m.cat;if(catM!==cat)return;let d=p[1]?new Date(p[1]+'T12:00'):null;if(d&&(d<limite||d>fimLimite))return;min+=(o.dur!=null?+o.dur:+m.dur)||0;qtd++});
+Object.keys(db.ocorrencias).forEach(k=>{let o=db.ocorrencias[k];if(!o.feito)return;let p=k.split('|');let m=db.modelos.find(x=>x.id===p[2]);if(!m||m.perfil!==perfil)return;let catM=/acordar|dormir|cochilo/i.test(o.titulo||m.titulo)?'Sono':(o.cat||m.cat);if(catM!==cat)return;let d=p[1]?new Date(p[1]+'T12:00'):null;if(d&&(d<limite||d>fimLimite))return;min+=(o.dur!=null?+o.dur:+m.dur)||0;qtd++});
 return{min:min,qtd:qtd}}
 function statsHTML(){let cats=['Sono','Família','Alimentação','Estudo','Higiene','Espiritual','Trabalho','Saúde'];
 let s='<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px">';
@@ -806,7 +808,7 @@ function importarLote(){
  let fimLote=escopo==='data'?((document.getElementById('loteDataFim')||{}).value||iso(sabado))
   :escopo==='mes'?iso(new Date(data.getFullYear(),data.getMonth()+1,0))
   :escopo==='dia'?iso(data):iso(sabado);
- duplicadasPendentes=[];
+ duplicadasPendentes=[];let importados=[];
  linhas.forEach(l=>{if(/^pessoa;/i.test(l))return;
   let c=l.split(';').map(s=>(s||'').trim().replace(/^"|"$/g,''));
   let hora,titulo,cat,dur,quem;
@@ -820,7 +822,29 @@ function importarLote(){
    if(ex&&ex.inicio<=inicioLote&&ex.fim&&ex.fim>=fimLote&&diasLote.every(d=>ex.dias.includes(d)))duplicadasPendentes.push({novo:novo,ex:ex});
    else if(ex){if(ex.inicio>inicioLote)ex.inicio=inicioLote;if(!ex.fim||ex.fim<fimLote)ex.fim=fimLote;
     diasLote.forEach(d=>{if(!ex.dias.includes(d))ex.dias.push(d)});ex.ativa=true;n++}
-   else{db.modelos.push(novo);n++}})});
+   else{db.modelos.push(novo);importados.push(novo);n++}})});
+ /* EDITAR EM LOTE: lote de dia/data substitui a faixa inteira que ele cobre,
+    por pessoa. Subiu corrigido, o antigo daquela faixa sai, sem editar um por um. */
+ if(escopo==='dia'||escopo==='data'){
+  let min=h=>{let p=String(h).split(':');return (+p[0])*60+(+p[1]||0)};
+  let faixas={};
+  importados.forEach(nv=>{
+   let ini=min(nv.hora),fim=ini+(+nv.dur||0);
+   let f=faixas[nv.perfil]=faixas[nv.perfil]||{ini:ini,fim:fim,dias:nv.dias};
+   if(ini<f.ini)f.ini=ini;if(fim>f.fim)f.fim=fim;});
+  let novosIds=new Set(importados.map(n=>n.id));
+  Object.keys(faixas).forEach(pf=>{
+   let f=faixas[pf];
+   for(let d=new Date(inicioLote+'T12:00:00');iso(d)<=fimLote;d.setDate(d.getDate()+1)){
+    if(!f.dias.includes(d.getDay()))continue;
+    db.modelos.forEach(m=>{
+     if(novosIds.has(m.id)||m.perfil!==pf||m.ativa===false)return;
+     if(m.inicio>iso(d)||(m.fim&&m.fim<iso(d))||!m.dias.includes(d.getDay()))return;
+     let mi=min(m.hora),mf=mi+(+m.dur||0);
+     if(mi<f.fim&&f.ini<mf){
+      let k=pf+'|'+iso(d)+'|'+m.id;
+      db.ocorrencias[k]={...(db.ocorrencias[k]||{}),apagada:true};
+     }});}});}
  data=new Date(inicioLote+'T12:00:00');salvar();lote.value='';render();
  if(duplicadasPendentes.length){
   document.getElementById('textoDuplicada').textContent=duplicadasPendentes.length+' rotina(s) já existem igual, mesmo nome, horário e pessoa. Ex: '+duplicadasPendentes[0].novo.hora+' '+duplicadasPendentes[0].novo.titulo+' ('+duplicadasPendentes[0].novo.perfil+'). É a mesma ou é uma nova?';
@@ -1146,7 +1170,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
   Object.keys(db.ocorrencias).forEach(k=>{let o=db.ocorrencias[k];if(!o.feito)return;
    let pp=k.split('|');let m=db.modelos.find(x=>x.id===pp[2]);
    if(!m||m.perfil!==perfil)return;
-   let catM=/acordar|dormir|cochilo/i.test(m.titulo)?'Sono':m.cat;
+   let catM=/acordar|dormir|cochilo/i.test(o.titulo||m.titulo)?'Sono':(o.cat||m.cat);
    if(catM!==catSel)return;
    let d=pp[1]?new Date(pp[1]+'T12:00'):null;
    let limite,fimLimite;
@@ -1288,6 +1312,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
  salvarEdicao=function(){
   if(!editando)return;
   gravarSoNesteDia(editando.modeloId,{titulo:eTitulo.value.trim().toUpperCase(),hora:eHora.value,dur:+eDur.value,cat:eCat.value});
+  corrigirCategoria(editando.modeloId,eCat.value);
   fechar();
  };
  apagar=function(){if(editando)gravarSoNesteDia(editando.modeloId,{apagada:true});fechar();};
@@ -1534,6 +1559,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
     let k=perfil+'|'+iso(data)+'|'+id;
     if(db.ocorrencias[k]){delete db.ocorrencias[k].titulo;delete db.ocorrencias[k].hora;delete db.ocorrencias[k].dur;delete db.ocorrencias[k].cat;}
    }
+   if(!m||titulo===m.titulo.toUpperCase())corrigirCategoria(id,cat);
    salvar();render();
   };
  };
@@ -1635,7 +1661,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
 })();
 </script>
 <script>
-/* v217: retangulo dentro do Adicionar rotina */
+/* v227: retangulo dentro do Adicionar rotina */
 (function(){
  function arrumar(){
   let d=document.getElementById('detCadastro'),ret=document.getElementById('retanguloAdd');
@@ -1651,4 +1677,45 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
  new MutationObserver(arrumar).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<script>
+/* CATEGORIA E CELULA DA TABELA: corrigiu, vale pra rotina inteira, todos os dias.
+   Estatistica filtra o que esta registrado; registro corrigido nao filtra erro antigo. */
+window.corrigirCategoria=function(id,cat){
+ if(!id||!cat)return;
+ let m=db.modelos.find(x=>x.id===id);if(m)m.cat=cat;
+ Object.keys(db.ocorrencias).forEach(k=>{
+  if(k.split('|')[2]===id&&db.ocorrencias[k].cat)db.ocorrencias[k].cat=cat;});
+};
+/* conserta o que ja foi editado antes: a correcao mais recente manda na rotina */
+(function(){
+ let ultima={};
+ Object.keys(db.ocorrencias).forEach(k=>{
+  let o=db.ocorrencias[k],pp=k.split('|');
+  if(!o.cat||!pp[2])return;
+  let mm=db.modelos.find(x=>x.id===pp[2]);
+  if(o.titulo&&mm&&o.titulo.toUpperCase()!==mm.titulo.toUpperCase())return;
+  if(!ultima[pp[2]]||pp[1]>ultima[pp[2]].dia)ultima[pp[2]]={dia:pp[1],cat:o.cat};});
+ let mudou=false;
+ Object.keys(ultima).forEach(id=>{
+  let m=db.modelos.find(x=>x.id===id);
+  if(m&&m.cat!==ultima[id].cat){corrigirCategoria(id,ultima[id].cat);mudou=true;}});
+ /* refeicao e Alimentacao pelo titulo: cafe da manha, almoco, cafe da tarde, jantar */
+ let refeicao=t=>/(cafe da manha|cafe da tarde|almoco|jantar)/.test(String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim());
+ db.modelos.forEach(m=>{if(refeicao(m.titulo)&&m.cat!=='Alimentação'){m.cat='Alimentação';mudou=true;}});
+ Object.keys(db.ocorrencias).forEach(k=>{let o=db.ocorrencias[k];
+  if(refeicao(o.titulo)&&o.cat!=='Alimentação'){o.cat='Alimentação';mudou=true;}});
+ if(mudou){salvar();render();}
+ /* versao visivel: conferir no Perfil qual esta rodando */
+ let ver=document.createElement('div');ver.textContent='Versão V223';
+ ver.style.cssText='text-align:center;color:#94A3B8;font-size:11px;margin:8px 0';
+ document.querySelectorAll('.secao-mini h3').forEach(h3=>{
+  if(h3.textContent.trim().startsWith('Perfil'))h3.parentElement.appendChild(ver);});
+})();
+</script>
+<style>
+.swipe-wrap{position:relative;border-radius:14px;overflow:hidden;margin:5px 0;background:#F0524F}
+.swipe-wrap .bloco{margin:0!important;position:relative;z-index:1;touch-action:pan-y;border-radius:14px}
+.lixeira{position:absolute;right:0;top:0;bottom:0;width:76px;border:0;background:#F0524F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.lixeira:active{background:#D63A37}
+</style>
 </body></html>
