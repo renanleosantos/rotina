@@ -1661,7 +1661,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
 })();
 </script>
 <script>
-/* v228: retangulo dentro do Adicionar rotina */
+/* v229: retangulo dentro do Adicionar rotina */
 (function(){
  function arrumar(){
   let d=document.getElementById('detCadastro'),ret=document.getElementById('retanguloAdd');
@@ -1721,18 +1721,24 @@ window.corrigirCategoria=function(id,cat){
 <script>
 /* ACORDAR e DORMIR: minutagem automatica.
    ACORDAR 06:00 = 360 (meia-noite ate a hora). DORMIR 22:30 = 90 (da hora ate meia-noite). */
-document.addEventListener('input',function(e){
- let alvo=e.target;
+function recalcularSono(alvo){
  if(!alvo||!/INPUT|SELECT/.test(alvo.tagName))return;
- let caixa=alvo.closest('#formNova,#painelLeve,.bloco,form')||document;
- let tit=caixa.querySelector('#fTitulo,#qTitulo,.edTitulo,.nTitulo,#aTitulo,#eTitulo');
- let hora=caixa.querySelector('#fHora,#qHora,.edHora,.nHora,#aHora,#eHora');
- let dur=caixa.querySelector('#fMin,#qDur,.edDur,.nMin,#aDur,#eDur');
+ let mapa={f:['fTitulo','fHora','fMin'],q:['qTitulo','qHora','qDur'],a:['aTitulo','aHora','aDur'],e:['eTitulo','eHora','eDur']};
+ let tit,hora,dur;
+ let pref=(alvo.id||'')[0];
+ if(mapa[pref]&&document.getElementById(mapa[pref][0])){
+  tit=document.getElementById(mapa[pref][0]);hora=document.getElementById(mapa[pref][1]);dur=document.getElementById(mapa[pref][2]);
+ }else{
+  let caixa=alvo.closest('.bloco,.linhaNova')||document;
+  tit=caixa.querySelector('.edTitulo,.nTitulo');hora=caixa.querySelector('.edHora,.nHora');dur=caixa.querySelector('.edDur,.nMin');
+ }
  if(!tit||!hora||!dur||!hora.value)return;
  let t=tit.value.trim().toUpperCase();
  if(t!=='ACORDAR'&&t!=='DORMIR')return;
- let p=hora.value.split(':'),min=(+p[0])*60+(+p[1]||0);
+ let pp=hora.value.split(':'),min=(+pp[0])*60+(+pp[1]||0);
  dur.value=(t==='ACORDAR')?min:(1440-min);
-});
+}
+document.addEventListener('input',function(e){recalcularSono(e.target)});
+document.addEventListener('change',function(e){recalcularSono(e.target)});
 </script>
 </body></html>
