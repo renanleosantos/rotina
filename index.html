@@ -1751,4 +1751,22 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
 })();
 
 (function(){let r0=render;render=function(){r0();requestAnimationFrame(()=>__posRender.forEach(f=>{try{f()}catch(e){}}))}})();
-</script></body></html>
+</script><script>
+/* BANCO NO CELULAR (IndexedDB): mesmos dados, busca leve. localStorage vira copia de seguranca. */
+(function(){
+ let idb=null;
+ function abrir(cb){try{let rq=indexedDB.open('rotina-db',1);
+  rq.onupgradeneeded=function(){rq.result.createObjectStore('kv')};
+  rq.onsuccess=function(){idb=rq.result;cb&&cb()};
+  rq.onerror=function(){}}catch(e){}}
+ function gravar(){if(!idb)return;try{let tx=idb.transaction('kv','readwrite');
+  tx.objectStore('kv').put(JSON.parse(JSON.stringify(db)),'db')}catch(e){}}
+ let salvarAntesIDB=salvar;
+ salvar=function(){try{db._ts=Date.now()}catch(e){} salvarAntesIDB(); gravar();};
+ abrir(function(){try{let rq=idb.transaction('kv').objectStore('kv').get('db');
+  rq.onsuccess=function(){let v=rq.result;
+   if(v&&Array.isArray(v.modelos)&&(v._ts||0)>(db._ts||0)){db=v;if(!db.ocorrencias)db.ocorrencias={};render()}
+   else gravar();};}catch(e){}});
+})();
+</script>
+</body></html>
