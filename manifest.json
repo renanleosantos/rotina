@@ -1,10 +1,11 @@
 {
   "name": "Rotina",
   "short_name": "Rotina",
-  "start_url": "./rotina-v4.html",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#00a9e8",
+  "theme_color": "#00B0F0",
   "icons": [
     {
       "src": "icon-192.png",
