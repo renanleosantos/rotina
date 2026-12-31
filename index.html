@@ -1439,7 +1439,7 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
   editandoLeve=null;
   let horaEl=bloco.querySelector('.hora'),meioEl=bloco.querySelector('.meio');
   let cats=['Sono','Família','Alimentação','Estudo','Higiene','Espiritual','Trabalho','Saúde','Pessoal','Casa','Deslocamento','Lazer'];
-  bloco.style.display='flex';bloco.style.alignItems='center';bloco.style.gap='4px';bloco.style.flexWrap='nowrap';
+  bloco.style.display='flex';bloco.style.alignItems='center';bloco.style.gap='4px';bloco.style.flexWrap='wrap';
   let chk=bloco.querySelector('input[type=checkbox]');if(chk)chk.style.display='none';
   horaEl.style.display='contents';meioEl.style.display='contents';
   horaEl.innerHTML='<input class="edInline edHora" type="time" value="'+x.hora+'" style="width:74px;flex:none;border:0;border-radius:8px;padding:4px 2px;font-weight:800;font-size:13px">'
@@ -1448,6 +1448,13 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
    +'<select class="edInline edCat" style="width:74px;flex:none;border:0;border-radius:8px;padding:4px 2px;font-size:12px">'
    +cats.map(c=>'<option'+(c===x.cat?' selected':'')+'>'+c+'</option>').join('')
    +'</select><button type="button" class="edOk" style="flex:none;border:0;border-radius:999px;background:#00B0F0;color:#fff;font-weight:900;padding:5px 10px">OK</button>';
+  let quem=document.createElement('div');quem.className='edQuem';
+  quem.style.cssText='width:100%;display:flex;gap:6px;flex-wrap:wrap;padding:6px 2px 2px';
+  quem.innerHTML=['Renan','Talita','Enzo','Ester','Estela'].map(n=>'<button type="button" data-nome="'+n+'" class="'+(n===perfil?'quem-on':'')+'" style="border:0;border-radius:999px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer;background:'+(n===perfil?'#00B0F0':'rgba(255,255,255,.65)')+';color:'+(n===perfil?'#fff':'#0369a1')+'">'+n+'</button>').join('');
+  bloco.appendChild(quem);
+  quem.querySelectorAll('button').forEach(b=>{b.addEventListener('pointerdown',e=>e.stopPropagation());
+   b.onclick=function(e){e.stopPropagation();b.classList.toggle('quem-on');
+    let on=b.classList.contains('quem-on');b.style.background=on?'#00B0F0':'rgba(255,255,255,.65)';b.style.color=on?'#fff':'#0369a1';};});
   bloco.querySelectorAll('.edInline,.edOk').forEach(el=>{
    el.addEventListener('pointerdown',e=>e.stopPropagation());
    el.addEventListener('click',e=>e.stopPropagation());
@@ -1461,6 +1468,10 @@ let tit=document.getElementById('fTitulo');if(!tit)return;
    if(!hora||!titulo){render();return;}
    let k=perfil+'|'+iso(data)+'|'+id;
    db.ocorrencias[k]={...(db.ocorrencias[k]||{}),titulo:titulo,hora:hora,dur:dur,cat:cat};
+   bloco.querySelectorAll('.edQuem .quem-on').forEach(b=>{let nome=b.dataset.nome;if(nome===perfil)return;
+    let m=db.modelos.find(r=>r.perfil===nome&&r.ativa!==false&&r.hora===x.hora&&r.titulo===x.titulo&&iso(data)>=r.inicio&&(!r.fim||iso(data)<=r.fim));
+    if(m){let kk=nome+'|'+iso(data)+'|'+m.id;db.ocorrencias[kk]={...(db.ocorrencias[kk]||{}),titulo:titulo,hora:hora,dur:dur,cat:cat};}
+    else db.modelos.push({id:Math.random().toString(36).slice(2),perfil:nome,hora:hora,titulo:titulo,cat:cat,dur:dur,dias:[0,1,2,3,4,5,6],inicio:iso(data),fim:iso(data),ativa:true,desc:''});});
    salvar();render();
   }
   bloco.querySelector('.edOk').onclick=function(e){e.stopPropagation();gravar();};
